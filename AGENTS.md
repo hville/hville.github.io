@@ -88,17 +88,17 @@ Every project folder in `docs/` (all folders without the `_` prefix, drafts incl
 # bwt
 
 ```text
-+------------------------------+
-|                              |
-|      [insert ascii art]      |
-|                              |
-+------------------------------+
++-------------------------------+
+|                               |
+|      [insert ascii art]       |
+|                               |
++-------------------------------+
 ```
 ````
 
 Rules:
 - A new project folder gets a `readme.md` that starts with the placeholder above. The owner replaces it; don't draw one yourself unless asked.
-- The image is at most 32 characters wide, the width of the placeholder box. Wider lines scroll sideways in GitHub's mobile view on narrow phones (32 fit at 360 px wide, 40 only at 430 px). Plain ASCII only: emoji, accented letters and box-drawing characters can be wider and break the alignment. Spaces, not tabs.
+- The image is at most 33 characters wide, the width of the placeholder box. Wider lines scroll sideways in GitHub's mobile view on phones (measured: 33 fit at 375 px wide, 32 at 360 px, 40 only at 430 px). Plain ASCII only: emoji, accented letters and box-drawing characters can be wider and break the alignment. Spaces, not tabs.
 - The content below the image is the owner's. Don't edit it unless asked, except to remove an open action the PR completes (same rule as for the main `readme.md`).
 - Keep the name `readme.md`, lowercase, at the root of the folder. A draft keeps it when it is published.
 

@@ -1,11 +1,11 @@
 # comminution
 
 ```text
-+------------------------------+
-|                              |
-|      [insert ascii art]      |
-|                              |
-+------------------------------+
++-------------------------------+
+|                               |
+|      [insert ascii art]       |
+|                               |
++-------------------------------+
 ```
 
 Provide a granulometry curve of coffee grinds by comparing them with a reference object.
