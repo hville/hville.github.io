@@ -1,6 +1,12 @@
 # blocnote
 
-![blocnote](readme.svg)
+```text
++-------------------------------+
+|                               |
+|      [insert ascii art]       |
+|                               |
++-------------------------------+
+```
 
 Minimal computational notebook
 
@@ -147,7 +153,7 @@ Works:
 * `</script>` and `<!--` in the source
 * an edited notebook saved in the URL and reloaded (`example.js`: 1670 characters → 1083 in the URL)
 * the old files of this folder are cut into valid scripts: any JavaScript file is a notebook
-* `fetch('./readme.svg')` and `import.meta.url` in a cell: both use the address of the notebook
+* `import.meta.url` in a cell: uses the address of the notebook
 
 Limits found:
 

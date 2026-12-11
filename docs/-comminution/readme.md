@@ -1,6 +1,12 @@
 # comminution
 
-![comminution](readme.svg)
+```text
++-------------------------------+
+|                               |
+|      [insert ascii art]       |
+|                               |
++-------------------------------+
+```
 
 Provide a granulometry curve of coffee grinds by comparing them with a reference object.
 

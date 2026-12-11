@@ -1,6 +1,12 @@
 # resto
 
-![resto](readme.svg)
+```text
++-------------------------------+
+|                               |
+|      [insert ascii art]       |
+|                               |
++-------------------------------+
+```
 
 Discover opinionated Montreal restaurants ignored because of *bad bad reviews*—1–3★ rants where the reviewer is mad about everything except the food.
 
