@@ -1,6 +1,12 @@
 # npm module stats
 
-![npm](readme.svg)
+```text
++------------------------------+
+|                              |
+|      [insert ascii art]      |
+|                              |
++------------------------------+
+```
 
 ## goal
 

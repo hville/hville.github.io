@@ -26,8 +26,7 @@ docs/                 served site root (GitHub Pages, CNAME schem.ist, .nojekyll
   feed.atom           Atom feed, rebuilt automatically on main — never edit by hand
   404.html            shown at any missing address: link files with absolute /… paths
   <app>/index.html    one folder per app, self-contained, imports shared code
-  <app>/readme.md     the app's concept, goals, open actions and instructions
-  <app>/readme.svg    the app's image, shown in its readme.md
+  <app>/readme.md     the app's ASCII-art image, concept, goals, open actions and instructions
   -<draft>/           unfinished apps, not on the home page or feed
   _src/               shared site code (see below)
   _npm/               npm packages pre-bundled by unnode — generated, committed
@@ -76,27 +75,32 @@ Placeholders: when a text is unknown, never copy it from another page. Write `[i
 
 ## Adding a new app
 
-1. New drafts: `docs/-<short-name>/` (lowercase, no spaces), off the home page. A draft can start with just `readme.md` and `readme.svg` (see Project readme below) while the concept is being shaped, then add `index.html` when ready. Publishing (removing the `-`, linking it) only when the owner says so.
+1. New drafts: `docs/-<short-name>/` (lowercase, no spaces), off the home page. A draft can start with just `readme.md` (see Project readme below) while the concept is being shaped, then add `index.html` when ready. Publishing (removing the `-`, linking it) only when the owner says so.
 2. All UI text bilingual. All state that should survive a reload goes through `hash-data.js`.
 3. To publish: add an entry at the top of the list in `docs/index.html` with `<time>YYYY-MM-DD</time>` and links to `./<name>/index.html#en` and `#fr`.
 4. The feed updates itself after the merge (see Feed below).
 
 ## Project readme
 
-Every project folder in `docs/` (all folders without the `_` prefix, drafts included) has two files:
+Every project folder in `docs/` (all folders without the `_` prefix, drafts included) has a `readme.md`. It starts with the project name as a level 1 header (the folder name without the draft `-`), then an ASCII-art image in a `text` code block, then the owner's notes and per-project instructions:
 
-- `readme.md`: starts with the project name as a level 1 header (the folder name without the draft `-`), then the image, then the owner's notes and per-project instructions:
-  ```md
-  # bwt
+````md
+# bwt
 
-  ![bwt](readme.svg)
-  ```
-- `readme.svg`: the project's image. Until the owner replaces it, a placeholder (rounded box with a circle, grey stroke, no fill), so it shows in light and dark mode.
+```text
++------------------------------+
+|                              |
+|      [insert ascii art]      |
+|                              |
++------------------------------+
+```
+````
 
 Rules:
-- A new project folder gets both files, starting with the placeholder.
+- A new project folder gets a `readme.md` that starts with the placeholder above. The owner replaces it; don't draw one yourself unless asked.
+- The image is at most 32 characters wide, the width of the placeholder box. Wider lines scroll sideways in GitHub's mobile view on narrow phones (32 fit at 360 px wide, 40 only at 430 px). Plain ASCII only: emoji, accented letters and box-drawing characters can be wider and break the alignment. Spaces, not tabs.
 - The content below the image is the owner's. Don't edit it unless asked, except to remove an open action the PR completes (same rule as for the main `readme.md`).
-- Keep the names `readme.md` and `readme.svg`, lowercase, at the root of the folder. A draft keeps its files when it is published.
+- Keep the name `readme.md`, lowercase, at the root of the folder. A draft keeps it when it is published.
 
 ## Feed (`docs/feed.atom`)
 

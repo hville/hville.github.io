@@ -1,6 +1,12 @@
 # blocnote
 
-![blocnote](readme.svg)
+```text
++------------------------------+
+|                              |
+|      [insert ascii art]      |
+|                              |
++------------------------------+
+```
 
 Minimal computational notebook
 

@@ -1,6 +1,12 @@
 # muse
 
-![muse](readme.svg)
+```text
++------------------------------+
+|                              |
+|      [insert ascii art]      |
+|                              |
++------------------------------+
+```
 
 Exploring the idea that the notes of a melody are the quantized and dithered representation of underlying pitch and intensity contours. The music scale represents the quantization levels.
 
