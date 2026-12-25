@@ -29,21 +29,21 @@ A melody read like an image: the same ideas, under other names.
 
 | Image | Music | In muse |
 |---|---|---|
-| resolution | grid (how finely time is cut) | grid setting, v1 only |
+| resolution | grid (how finely time is cut) | size of the dithering steps |
 | pixel | note | one or more ticks |
 | hue | pitch | pitch contour |
 | palette | scale | scale box |
 | saturation | timbre | not yet |
 | opacity | let ring or damp | silences `x` and `z` |
 | luminance | loudness (MIDI velocity) | intensity contour |
-| dithering | trill | dithering, next round |
+| dithering | trill | dithering setting |
 | blur | smoothing | smoothing setting |
 | gradient | glide (glissando) | contours, as played |
 | banding | run of scale notes | new notes on a glide |
 | palette swap | change of scale or mode | contours => new notes |
 | hue shift | transposition | not yet |
-| edge | note start (attack) | from the rhythm, next round |
-| pattern of edges | rhythm | rhythm box, next round |
+| edge | note start (attack) | from the rhythm |
+| pattern of edges | rhythm | rhythm box |
 | contrast | dynamics (soft to loud) | not yet |
 | ordered dither | meter | set aside |
 | error diffusion | even (Euclidean) rhythm | set aside for rhythm, used for dithering |
@@ -97,7 +97,7 @@ A melody read like an image: the same ideas, under other names.
 
 ### Rhythm: kept or replaced
 
-Decided in December 2026, not built yet. Two boxes, and empty means "keep the melody's own" in both (here without dithering):
+Two boxes, and empty means "keep the melody's own" in both (here without dithering):
 
 | Scale box | Rhythm box | Result |
 |---|---|---|
@@ -118,7 +118,7 @@ Decided in December 2026, not built yet. Two boxes, and empty means "keep the me
 
 ### Dithering: trills that follow the curve
 
-Decided in December 2026, not built yet. A third option, next to the new scale and the new rhythm. Each works alone or with the others.
+A third option, next to the new scale and the new rhythm. Each works alone or with the others.
 
 * every note is cut into equal steps of a fixed size: half, third or quarter of a beat. A note shorter than a step stays one note
 * error diffusion: each step takes the closest allowed note to the pitch contour plus the error left by the steps before, and passes its own error on
@@ -227,21 +227,19 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 
 * one melody line (monophonic)
 * input typed as text (fits in the URL), plus simple MIDI file import. Notation based on ABC: see [notation.md](notation.md)
-  - [ ] `index.html` still reads the old notation (`C4*2 @100`) and has a tempo box: switch both to `notation.md`
 * equal temperament only. The scale is the notes of one octave, e.g. `C D E G A`
-  - next round: empty scale => the notes of the melody are not changed
-* contours with one interpolation setting, sampled on a grid of ticks, quantized to the nearest note of the scale, equal consecutive notes merged
+  - empty scale => the notes of the melody are not changed
+* contours with one smoothing setting, for pitch and loudness
+* three options, alone or together: new scale, new rhythm, dithering (see Method)
 * play all 3 versions: original notes, continuous contours (glide), new notes
 * one combined picture of the 3 versions
 * everything saved in the URL
-* built-in check: same scale with no smoothing gives back the original melody
+* built-in check: with the three options off, the new notes are the original melody
 
 ### findings from v1
 
-* the interpolation is a low-pass filter (Lanczos-2) that spreads each jump of the note staircase over time. It is isolated in `STEP` and `contour()` in `index.html`, to test other methods
+* the interpolation is a low-pass filter (Lanczos-2) that spreads each jump of the note staircase over time. It is isolated in `STEP` and `contour()` in `convert.js`, to test other methods
 * it overshoots by about 4% of a jump: one semitone for a jump of two octaves, so it rarely changes a note by itself
-* smoothing and grid are two separate settings: how smooth the contour is, and how fast the new notes can change. The grid is not derived from the contour
-* repeated notes merge: Frère Jacques goes from 32 to 28 notes with no smoothing. The built-in check holds for the pitch at every tick, not for the number of notes
 * with smoothing, the sound leaks a little into a silence. The pitch there is halfway between the notes on each side
 * MIDI import: first voice only, top note of the chords, rounded to 1/24 beat. A long file makes a very long URL
 * playback was only checked in a headless browser, by the moving line and the errors, not by ear
@@ -252,18 +250,9 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 * [ ] note decay: use it for the sound or articulation? A fixed half-life (natural, but short notes barely fade) or a fixed fraction of each note?
 * [ ] sound leaking into a silence: keep it, or cut the contours at the silences?
 
-## next round: notation, rhythm, dithering
+## files
 
-Added to this draft, not to `muse2/`. Same rules as v1: one melody line, both languages, everything saved in the URL.
-
-* the notation of [notation.md](notation.md), which the rhythm box also uses
-* a rhythm box next to the scale box (see Rhythm above). It replaces the grid setting
-* a new note starts where the rhythm says, no longer where the rounded pitch changes. Repeated notes stay separate
-* smoothing applies to pitch and loudness only
-* a dithering setting: off, half, third or quarter of a beat (see Dithering above)
-* stats: notes in => notes out
-* built-in checks:
-  - both boxes empty, no dithering => the original melody, pitch, rhythm and loudness
-  - empty rhythm box, no dithering => as many notes out as in
-  - the F and F# patterns above
-* a dotted melody as a 4th example: `[C3D]2 [E3F]2 [G3A]2 B2 [c3B]2 [A3G]2 F2 z2`
+* `index.html`: the page, the picture and the sound
+* `notation.js`: muse text <=> notes, see [notation.md](notation.md)
+* `convert.js`: notes => contours => new notes, with the scale, rhythm and dithering
+* `midi.js`: reads and writes MIDI files
