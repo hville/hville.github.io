@@ -26,7 +26,7 @@ A melody read like an image: the same ideas, under other names.
 
 | Image | Music | In muse |
 |---|---|---|
-| resolution | rhythm | grid (ticks per beat) |
+| resolution | grid (how finely time is cut) | grid setting |
 | pixel | note | one or more ticks |
 | hue | pitch | pitch contour |
 | palette | scale | scale box |
@@ -34,17 +34,13 @@ A melody read like an image: the same ideas, under other names.
 | opacity | let ring or damp | silences (open) |
 | luminance | loudness (MIDI velocity) | intensity contour |
 | dithering | trill | not yet |
-
-Suggested, to keep or drop:
-
-| Image | Music | In muse |
-|---|---|---|
 | blur | smoothing | smoothing setting |
 | gradient | glide (glissando) | contours, as played |
 | banding | run of scale notes | new notes on a glide |
 | palette swap | change of scale or mode | contours => new notes |
 | hue shift | transposition | not yet |
 | edge | note start (attack) | rhythm, next round |
+| pattern of edges | rhythm | rhythm, next round |
 | contrast | dynamics (soft to loud) | not yet |
 | ordered dither | meter | meter pull, next round |
 | error diffusion | even (Euclidean) rhythm | pull 0, next round |
