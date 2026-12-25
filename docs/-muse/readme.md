@@ -63,6 +63,7 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 * input typed as text (fits in the URL), plus simple MIDI file import. Notation based on ABC: see [notation.md](notation.md)
   - [ ] `index.html` still reads the old notation (`C4*2 @100`) and has a tempo box: switch both to `notation.md`
 * equal temperament only. The scale is the notes of one octave, e.g. `C D E G A`
+  - [ ] should the key `K:` of the melody preset the scale? (see [notation.md](notation.md))
 * contours with one interpolation setting, sampled on a grid of ticks, quantized to the nearest note of the scale, equal consecutive notes merged
 * play all 3 versions: original notes, continuous contours (glide), new notes
 * one combined picture of the 3 versions
