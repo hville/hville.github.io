@@ -20,6 +20,35 @@ Words used here:
 * *grid*: the allowed times for a note start, in ticks per beat
 * *meter*: the strong and weak positions in a bar (downbeat, beats, off-beats)
 
+## Images and music
+
+A melody read like an image: the same ideas, under other names.
+
+| Image | Music | In muse |
+|---|---|---|
+| resolution | grid (how finely time is cut) | grid setting |
+| pixel | note | one or more ticks |
+| hue | pitch | pitch contour |
+| palette | scale | scale box |
+| saturation | timbre | not yet |
+| opacity | let ring or damp | silences (open) |
+| luminance | loudness (MIDI velocity) | intensity contour |
+| dithering | trill | not yet |
+| blur | smoothing | smoothing setting |
+| gradient | glide (glissando) | contours, as played |
+| banding | run of scale notes | new notes on a glide |
+| palette swap | change of scale or mode | contours => new notes |
+| hue shift | transposition | not yet |
+| edge | note start (attack) | rhythm, next round |
+| pattern of edges | rhythm | rhythm, next round |
+| contrast | dynamics (soft to loud) | not yet |
+| ordered dither | meter | meter pull, next round |
+| error diffusion | even (Euclidean) rhythm | pull 0, next round |
+| layers | tracks, voices | later |
+
+* opacity: a transparent silence lets the previous note ring through (*let ring*, *laissez vibrer*). An opaque one cuts it (*damp* or *choke*, *étouffer*)
+* hue goes around in a circle, and so do note names: C comes back at each octave. An image has no equivalent for the octave
+
 ## Goals
 
 ### primary goals
