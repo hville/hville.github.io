@@ -25,7 +25,7 @@ Use the **GitHub** app for personal edits and tweaks.
 
 ## Things to remember
 
-- Saved URLs are bookmarks: breaking changes go to a new folder (`app2/`), never in place.
+- Saved URLs of published apps are bookmarks: breaking changes go to a new folder (`app2/`), never in place.
 - Released project versions are linked from the home page and are listed in the Atom feed.
 - Draft projects in `docs/` have a `-` prefix. Drafts can be renamed; a name is fixed once it appears on the home page and Atom feed.
 - Shared utils, libs and code have the `_` prefix.

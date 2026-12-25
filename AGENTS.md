@@ -13,6 +13,7 @@ The owner may perform edits from a phone with limited screen size. Explain chang
 - **No build step** means: no bundlers, frameworks, transpilers, TypeScript or CSS preprocessors. Plain HTML, CSS and ES modules, served exactly as committed.
 - **Never push to `main`.** Work on a branch and open a pull request. Merging is the owner's decision.
 - **Never change how an existing app encodes its URL data, never rename or move a published app folder** (one on the home page and Atom feed). Drafts can be renamed. Breaking change → new folder, as with `montecode/`, `montecode2/`, `montecode3/`.
+- **No backward compatibility for drafts** (folders starting with `-`). They were never published, so nobody depends on them. Change their URL data, notation, settings or files in place, and delete the old way: no conversion of old links, no fallback, no second version folder. The rule above starts when the app is published.
 - **Every visible string in both English and French.**
 - **No secrets.** Don't add keys or tokens. Don't edit `docs/_env/`.
 - **No new dependency without asking** in the PR description first.
