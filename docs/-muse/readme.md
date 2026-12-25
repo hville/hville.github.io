@@ -61,6 +61,7 @@ Words used here:
 * for every tick, quantize the value to the closest allowed MIDI pitch (0-127) and intensity (0-127).
   - [ ] how to decide between a long note and a drone of repeated identical notes? Maybe the intensity curve provides the clue?
     - proposed answer: the rhythm curve decides when a note starts, the pitch contour only which note (see Rhythm below)
+    - alternative: a decay on every note, so that a repeated note shows as a new rise in intensity (see Note decay below)
 * output as MIDI 1.0 (MIDI 2.0 dropped). Non-tempered scales later, e.g. with pitch bend
 
 ### Rhythm: note starts => rhythm curve => new note starts
@@ -120,6 +121,24 @@ Other inverter ideas, not planned yet:
 * no grid, a note start whenever N(t) reaches the next whole number = free timing (rubato)
 * an uneven grid (3+3+2, swing) is to time what a scale is to pitch
 
+### Note decay: intensity as the clue for repeated notes
+
+Idea, not in the app. Without a decay, a run of equal notes is a flat intensity line and nothing marks where each one starts. If every note starts at its full intensity and fades, a new note starts when the pitch changes or when the intensity rises again. A note after a silence is then only a special case: a rise from 0.
+
+It recovers some of the merged notes, not all, because smoothing erases the bumps. Calculated with the app's filter on repeated notes of 1 beat, as the drop from the highest to the lowest intensity:
+
+```text
+smoothing (beats)   0   .5    1  1.5    2
+half-life 1 beat   50%  37%  20%   3%   1%
+half-life .5 beat  75%  61%  35%   5%   2%
+```
+
+* what counts is the smoothing relative to the note length: at 1.5 times the length or more, the clue is gone. At the default of 2 beats, repeated notes of 1 beat still merge
+* the grid needs at least 2 ticks per repeated note. With 1, every reading lands at the same point of the fade
+* it needs a threshold, so that the overshoot of the filter is not taken for a new note
+* the new intensity must be read at the start of the note. The average over the note, as now, would make every new note quieter
+* the rhythm curve does not have the first limit: it keeps the number of notes when smoothed. The decay could still be useful for the sound (a plucked contour) or for articulation
+
 ## muse (v1)
 
 Keep the first version simple. Ideas for later wait until we learn from v1 (`muse2/`).
@@ -132,6 +151,24 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 * one combined picture of the 3 versions
 * everything saved in the URL
 * built-in check: same scale with no smoothing gives back the original melody
+
+### findings from v1
+
+* the interpolation is a low-pass filter (Lanczos-2) that spreads each jump of the note staircase over time. It is isolated in `STEP` and `contour()` in `index.html`, to test other methods
+* it overshoots by about 4% of a jump: one semitone for a jump of two octaves, so it rarely changes a note by itself
+* smoothing and grid are two separate settings: how smooth the contour is, and how fast the new notes can change. The grid is not derived from the contour
+* repeated notes merge: Frère Jacques goes from 32 to 28 notes with no smoothing. The built-in check holds for the pitch at every tick, not for the number of notes
+* with smoothing, the sound leaks a little into a silence. The pitch there is halfway between the notes on each side
+* MIDI import: first voice only, top note of the chords, rounded to 1/24 beat. A long file makes a very long URL
+* playback was only checked in a headless browser, by the moving line and the errors, not by ear
+
+### open questions from v1
+
+* [ ] is an overshoot of 4% enough? A sharper filter (more lobes) overshoots more but also ripples around each jump
+* [ ] note decay: use it, and for what (finding the note starts, the sound, articulation), if the rhythm curve already decides when a note starts?
+* [ ] if used: a fixed half-life (natural, but short notes barely fade) or a fixed fraction of each note (same clue for every note, less natural)? Which threshold?
+* [ ] sound leaking into a silence: keep it, or cut the contours at the silences?
+* [ ] dither for pitch: carry the rounding error of a tick to the next (like the sigma-delta of the rhythm side), to turn glides into ornaments and passing notes. For `muse2/`?
 
 ## rhythm (next round)
 
