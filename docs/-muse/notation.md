@@ -68,7 +68,7 @@ A line that starts with a letter and `:` (like `K:G`), or `[K:G]` inside the mus
 - `K:` key. `K:G`, `K:Bb`, `K:F#m`, `K:Am`, modes like `K:Ddor` or `K:Gmix`. Default `K:C`.
 - `L:` unit length. Default `L:1/4` (departure 1).
 - `M:` meter. `M:3/4`, `M:6/8`, `M:C` (4/4), `M:C|` (2/2). Default none: no bar check.
-- `Q:` tempo. `Q:120` = 120 quarter notes per minute. `Q:3/8=60` makes the beat a dotted quarter. Default `Q:120`. The beat is muse's time unit (the grid setting counts notes per beat). `Q:` replaces the tempo box.
+- `Q:` tempo. `Q:120` = 120 quarter notes per minute. `Q:3/8=60` makes the beat a dotted quarter. Default `Q:120`. The beat is muse's time unit. `Q:` replaces the tempo box.
 - `P:` parts, see above.
 - Other fields (`T:`, `X:`, `C:`, `w:` lyrics, …) are ignored. After a `V:` line, only the first voice is read.
 
@@ -86,6 +86,13 @@ The key `K:` is the palette the melody was painted with, the scale box is the pa
 
 - The scale box keeps note names with `#` and `b` (`C D Eb G A`), the spelling ABC uses in key names (`K:Bb`).
 - Empty scale box: the notes of the key `K:`. Anything typed in the box wins over the key.
+
+## Rhythm
+
+The rhythm box takes a short pattern in the same notation. It repeats until the end of the melody, and the last one is cut there.
+
+- Only lengths and silences count, not the pitch. Write every note `B`: `[BB]`, `[B2B]`, `B[BB]`, `Bz`.
+- Empty rhythm box: the rhythm of the melody. Anything typed in the box wins over it.
 
 ## Ignored
 
@@ -106,7 +113,7 @@ Trills are not written (`T` is ignored): they only come out of the dithering, in
 
 ## Saved state (URL)
 
-- `m`: the text as typed. The tempo key `t` goes away (tempo is `Q:` in the text). Other keys unchanged: `s` scale, `k` smoothing, `g` grid.
+- `m`: the text as typed. The tempo key `t` goes away (tempo is `Q:` in the text). New key: `r` rhythm. The grid key `g` goes away. Other keys unchanged: `s` scale, `k` smoothing.
 - muse is a draft with no published links: the old notation is dropped, not converted.
 - Once published, the meaning of `m` never changes. A new syntax goes under a new key (old key converted on load) or in a new folder (`muse2/`).
 - Size is not a constraint. The state is deflate-compressed: Frère Jacques takes 50 to 90 URL characters in every notation compared.
