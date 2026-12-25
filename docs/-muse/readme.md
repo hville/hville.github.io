@@ -10,7 +10,9 @@
 
 Exploring the idea that the notes of a melody are the quantized and dithered representation of underlying pitch and intensity contours. The music scale represents the quantization levels.
 
-muse takes three separate things out of a melody: pitch, rhythm and loudness. Then the scale, the rhythm or both can be changed, and the rest stays.
+muse takes three separate things out of a melody: pitch, rhythm and loudness. Then the scale and the rhythm can be changed, and dithering added, alone or together. The rest stays.
+
+The original melody is itself an approximation of hidden pitch and loudness curves. Smoothing brings them out.
 
 Words used here:
 * *pitch*: the height of a note (MIDI 0-127, or Hz)
@@ -34,7 +36,7 @@ A melody read like an image: the same ideas, under other names.
 | saturation | timbre | not yet |
 | opacity | let ring or damp | silences `x` and `z` |
 | luminance | loudness (MIDI velocity) | intensity contour |
-| dithering | trill | not yet |
+| dithering | trill | dithering, next round |
 | blur | smoothing | smoothing setting |
 | gradient | glide (glissando) | contours, as played |
 | banding | run of scale notes | new notes on a glide |
@@ -44,7 +46,7 @@ A melody read like an image: the same ideas, under other names.
 | pattern of edges | rhythm | rhythm box, next round |
 | contrast | dynamics (soft to loud) | not yet |
 | ordered dither | meter | set aside |
-| error diffusion | even (Euclidean) rhythm | set aside |
+| error diffusion | even (Euclidean) rhythm | set aside for rhythm, used for dithering |
 | layers | tracks, voices | later |
 
 * opacity: a transparent silence lets the previous note ring through (*let ring*, *laissez vibrer*). An opaque one cuts it (*damp* or *choke*, *étouffer*)
@@ -88,14 +90,14 @@ A melody read like an image: the same ideas, under other names.
 
 * channel (0-15) => each processed separately
 * the rhythm (the melody's own, or a pattern) => sets when each new note starts and how long it lasts
-  - [ ] ¿ finer ticks inside a note to allow future dithering (trills)?
+  - with dithering, a note is cut into smaller steps (see Dithering below)
 * for every note, read both contours in the middle of the note and quantize to the closest allowed MIDI pitch (0-127) and intensity (0-127).
   - long note or repeated identical notes? The rhythm decides when a note starts, the pitch contour only which note
 * output as MIDI 1.0 (MIDI 2.0 dropped). Non-tempered scales later, e.g. with pitch bend
 
 ### Rhythm: kept or replaced
 
-Decided in December 2026, not built yet. Two boxes, and empty means "keep the melody's own" in both:
+Decided in December 2026, not built yet. Two boxes, and empty means "keep the melody's own" in both (here without dithering):
 
 | Scale box | Rhythm box | Result |
 |---|---|---|
@@ -107,10 +109,40 @@ Decided in December 2026, not built yet. Two boxes, and empty means "keep the me
 * the rhythm box is a palette for time: a short pattern that repeats until the end of the melody, as a scale repeats at each octave. `[BB]` is even halves, `[B2B]` is swing (see [notation.md](notation.md))
 * the new notes follow the pattern exactly. The number of notes comes from the pattern, not from the melody
 * pitch and loudness are read from the contours, in the middle of each new note
+* without a new scale or dithering, the notes of the melody are not changed: a new note takes the note that the melody plays at that moment, and smoothing does not affect the pitch
+* both boxes empty and no dithering => the original, whatever the smoothing
 * a silence of the pattern always wins: nothing plays there
 * a silence of the melody survives, because the loudness is 0 there (under a new pattern, smoothing can fill a short one)
 * a busy passage of the melody does not make the new notes louder: loudness only follows the loudness contour
 * like the halftone of a printed photo: a fixed grid of dots, and only the size of the dots changes
+
+### Dithering: trills that follow the curve
+
+Decided in December 2026, not built yet. A third option, next to the new scale and the new rhythm. Each works alone or with the others.
+
+* every note is cut into equal steps of a fixed size: half, third or quarter of a beat. A note shorter than a step stays one note
+* error diffusion: each step takes the closest allowed note to the pitch contour plus the error left by the steps before, and passes its own error on
+* free: any step may wander, also the one on the beat. The aim is to follow the whole curve, not each note of the melody, which is only an approximation
+* equal steps inside a note are joined. A new note still starts where the rhythm says
+* allowed notes: the scale box. If it is empty, the note names found in the melody, in any octave
+* the more smoothing, the more there is to dither. With no smoothing and no new scale, nothing changes
+* the ear does not blend notes as the eye blends dots: the result is heard as ornaments and passing notes, not as a pitch in between
+
+Tested on 2026-12-25 in a scratch script (not kept) with the app's own parser and filter, on paper only, not by ear. Scale `C D E G A`, no smoothing:
+
+* steps of a third, a steady note
+  ```text
+  F    [EGE][EGE]   leans to E
+  F#   [GEG][GEG]   leans to G
+  ```
+* steps of a half, from Frère Jacques. The two halves differ, because the error carries over
+  ```text
+  source   E F    G2 E    F    G2
+  closest  E E    G2 E    E    G2
+  dither   E [EG] G2 [DE] [GE] G2
+  ```
+
+Considered: *anchored*, where each note starts on its closest scale note and only the steps after it wander. The tune is easier to recognize, but it follows the curve less.
 
 ### Set aside: rhythm curve and meter pull
 
@@ -197,7 +229,7 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 * input typed as text (fits in the URL), plus simple MIDI file import. Notation based on ABC: see [notation.md](notation.md)
   - [ ] `index.html` still reads the old notation (`C4*2 @100`) and has a tempo box: switch both to `notation.md`
 * equal temperament only. The scale is the notes of one octave, e.g. `C D E G A`
-  - empty scale => the key `K:` of the melody (see [notation.md](notation.md))
+  - next round: empty scale => the notes of the melody are not changed
 * contours with one interpolation setting, sampled on a grid of ticks, quantized to the nearest note of the scale, equal consecutive notes merged
 * play all 3 versions: original notes, continuous contours (glide), new notes
 * one combined picture of the 3 versions
@@ -219,9 +251,8 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 * [ ] is an overshoot of 4% enough? A sharper filter (more lobes) overshoots more but also ripples around each jump
 * [ ] note decay: use it for the sound or articulation? A fixed half-life (natural, but short notes barely fade) or a fixed fraction of each note?
 * [ ] sound leaking into a silence: keep it, or cut the contours at the silences?
-* [ ] dither for pitch: carry the rounding error of a tick to the next (a sigma-delta), to turn glides into ornaments and passing notes. For `muse2/`?
 
-## rhythm (next round)
+## next round: notation, rhythm, dithering
 
 Added to this draft, not to `muse2/`. Same rules as v1: one melody line, both languages, everything saved in the URL.
 
@@ -229,12 +260,10 @@ Added to this draft, not to `muse2/`. Same rules as v1: one melody line, both la
 * a rhythm box next to the scale box (see Rhythm above). It replaces the grid setting
 * a new note starts where the rhythm says, no longer where the rounded pitch changes. Repeated notes stay separate
 * smoothing applies to pitch and loudness only
+* a dithering setting: off, half, third or quarter of a beat (see Dithering above)
 * stats: notes in => notes out
 * built-in checks:
-  - no smoothing, both boxes empty => the original melody, pitch and rhythm
-  - no smoothing, empty rhythm box => as many notes out as in
+  - both boxes empty, no dithering => the original melody, pitch, rhythm and loudness
+  - empty rhythm box, no dithering => as many notes out as in
+  - the F and F# patterns above
 * a dotted melody as a 4th example: `[C3D]2 [E3F]2 [G3A]2 B2 [c3B]2 [A3G]2 F2 z2`
-
-### open questions
-
-* [ ] empty scale box and notes outside the key: with only the notes of `K:`, a `^F` in C major is changed, so the result is not the original. Add the outside notes of the melody to the scale?

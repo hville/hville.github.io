@@ -85,7 +85,7 @@ The tune starts at `!mf!` (80).
 The key `K:` is the palette the melody was painted with, the scale box is the palette to repaint it with.
 
 - The scale box keeps note names with `#` and `b` (`C D Eb G A`), the spelling ABC uses in key names (`K:Bb`).
-- Empty scale box: the notes of the key `K:`. Anything typed in the box wins over the key.
+- Empty scale box: the notes of the melody are not changed (only dithering can vary them). The key `K:` never changes a note, it only says how to read them.
 
 ## Rhythm
 
@@ -113,7 +113,7 @@ Trills are not written (`T` is ignored): they only come out of the dithering, in
 
 ## Saved state (URL)
 
-- `m`: the text as typed. The tempo key `t` goes away (tempo is `Q:` in the text). New key: `r` rhythm. The grid key `g` goes away. Other keys unchanged: `s` scale, `k` smoothing.
+- `m`: the text as typed. The tempo key `t` goes away (tempo is `Q:` in the text). New keys: `r` rhythm, `d` dithering (steps per beat, 0 for off). The grid key `g` goes away. Other keys unchanged: `s` scale, `k` smoothing.
 - muse is a draft with no published links: the old notation is dropped, not converted.
 - Once published, the meaning of `m` never changes. A new syntax goes under a new key (old key converted on load) or in a new folder (`muse2/`).
 - Size is not a constraint. The state is deflate-compressed: Frère Jacques takes 50 to 90 URL characters in every notation compared.
