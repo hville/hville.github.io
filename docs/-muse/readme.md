@@ -10,14 +10,15 @@
 
 Exploring the idea that the notes of a melody are the quantized and dithered representation of underlying pitch and intensity contours. The music scale represents the quantization levels.
 
-Rhythm is seen the same way: the note starts are the pulses of an inverter that approximate an underlying rhythm curve. The grid of ticks represents the quantization levels in time.
+muse takes three separate things out of a melody: pitch, rhythm and loudness. Then the scale, the rhythm or both can be changed, and the rest stays.
 
 Words used here:
 * *pitch*: the height of a note (MIDI 0-127, or Hz)
-* *contour*: how a value (pitch, intensity or rhythm) changes over time
+* *contour*: how a value (pitch or intensity) changes over time
 * *note start*: the time a note begins (onset)
-* *rhythm curve*: the note starts, smoothed: notes per beat over time
-* *grid*: the allowed times for a note start, in ticks per beat
+* *rhythm*: the note starts, lengths and silences, without pitch
+* *rhythm curve*: the note starts, smoothed: notes per beat over time (set aside)
+* *grid*: even steps in time, in ticks per beat
 * *meter*: the strong and weak positions in a bar (downbeat, beats, off-beats)
 
 ## Images and music
@@ -26,7 +27,7 @@ A melody read like an image: the same ideas, under other names.
 
 | Image | Music | In muse |
 |---|---|---|
-| resolution | grid (how finely time is cut) | grid setting |
+| resolution | grid (how finely time is cut) | grid setting, v1 only |
 | pixel | note | one or more ticks |
 | hue | pitch | pitch contour |
 | palette | scale | scale box |
@@ -39,11 +40,11 @@ A melody read like an image: the same ideas, under other names.
 | banding | run of scale notes | new notes on a glide |
 | palette swap | change of scale or mode | contours => new notes |
 | hue shift | transposition | not yet |
-| edge | note start (attack) | rhythm, next round |
-| pattern of edges | rhythm | rhythm, next round |
+| edge | note start (attack) | from the rhythm, next round |
+| pattern of edges | rhythm | rhythm box, next round |
 | contrast | dynamics (soft to loud) | not yet |
-| ordered dither | meter | meter pull, next round |
-| error diffusion | even (Euclidean) rhythm | pull 0, next round |
+| ordered dither | meter | set aside |
+| error diffusion | even (Euclidean) rhythm | set aside |
 | layers | tracks, voices | later |
 
 * opacity: a transparent silence lets the previous note ring through (*let ring*, *laissez vibrer*). An opaque one cuts it (*damp* or *choke*, *étouffer*)
@@ -55,7 +56,7 @@ A melody read like an image: the same ideas, under other names.
 
 * Convert a user supplied melody of discrete notes (typed as text or MIDI file) to continuous pitch and intensity contours (DAC)
 * From a user supplied scale, key or pitch collection convert the contours back into another set of notes (MIDI or other) (ADC)
-* Same for rhythm: note starts => rhythm curve => new note starts on a user supplied grid and meter
+* Keep the rhythm of the melody, or replace it with a user supplied pattern
 * Play any combination of all 3 versions
 * Learn about music along the way ;)
 
@@ -78,7 +79,7 @@ A melody read like an image: the same ideas, under other names.
 * duration (ticks) => the x axis for both pitch and intensity
 * pitch (0-127) => pitch contour. A silence has no pitch: the interpolation skips over it
 * intensity (0-127) => intensity contour. A silence is 0
-* note starts => rhythm curve (see Rhythm below)
+* note starts, lengths and silences => rhythm, kept exactly, never smoothed (see Rhythm below)
 * interpolation method: open, to be tested. Requirements:
   - the curve overshoots and undershoots the actual values
   - quantizing the curve on the same scale gives a result somewhat similar to the original
@@ -86,15 +87,34 @@ A melody read like an image: the same ideas, under other names.
 ### Quantization (ADC): contours => MIDI notes
 
 * channel (0-15) => each processed separately
-* fastest change in the contours => sets the lowest duration (ticks)
-  - [ ] ¿ set the ticks finer to allow future dithering?
-* for every tick, quantize the value to the closest allowed MIDI pitch (0-127) and intensity (0-127).
-  - [ ] how to decide between a long note and a drone of repeated identical notes? Maybe the intensity curve provides the clue?
-    - proposed answer: the rhythm curve decides when a note starts, the pitch contour only which note (see Rhythm below)
-    - alternative: a decay on every note, so that a repeated note shows as a new rise in intensity (see Note decay below)
+* the rhythm (the melody's own, or a pattern) => sets when each new note starts and how long it lasts
+  - [ ] ¿ finer ticks inside a note to allow future dithering (trills)?
+* for every note, read both contours in the middle of the note and quantize to the closest allowed MIDI pitch (0-127) and intensity (0-127).
+  - long note or repeated identical notes? The rhythm decides when a note starts, the pitch contour only which note
 * output as MIDI 1.0 (MIDI 2.0 dropped). Non-tempered scales later, e.g. with pitch bend
 
-### Rhythm: note starts => rhythm curve => new note starts
+### Rhythm: kept or replaced
+
+Decided in December 2026, not built yet. Two boxes, and empty means "keep the melody's own" in both:
+
+| Scale box | Rhythm box | Result |
+|---|---|---|
+| empty | empty | the original |
+| new scale | empty | same rhythm, new notes |
+| empty | new pattern | same tune, new rhythm |
+| new scale | new pattern | both changed |
+
+* the rhythm box is a palette for time: a short pattern that repeats until the end of the melody, as a scale repeats at each octave. `[BB]` is even halves, `[B2B]` is swing (see [notation.md](notation.md))
+* the new notes follow the pattern exactly. The number of notes comes from the pattern, not from the melody
+* pitch and loudness are read from the contours, in the middle of each new note
+* a silence of the pattern always wins: nothing plays there
+* a silence of the melody survives, because the loudness is 0 there (under a new pattern, smoothing can fill a short one)
+* a busy passage of the melody does not make the new notes louder: loudness only follows the loudness contour
+* like the halftone of a printed photo: a fixed grid of dots, and only the size of the dots changes
+
+### Set aside: rhythm curve and meter pull
+
+Replaced by the simpler method above, which needs no guessing. Kept for the findings.
 
 Rhythm as the pulses of an inverter (pulse-density modulation, or sigma-delta): filtering the note starts gives the rhythm curve, and a sigma-delta on the grid of ticks makes new note starts that approximate the same curve.
 
@@ -149,7 +169,7 @@ Other inverter ideas, not planned yet:
 * pulse width at a steady beat = articulation (short and detached vs long and connected). Filtering when a note sounds vs is silent gives that curve
 * multi-level inverter = accents: each tick is a rest, a soft note or a loud note
 * no grid, a note start whenever N(t) reaches the next whole number = free timing (rubato)
-* an uneven grid (3+3+2, swing) is to time what a scale is to pitch
+* an uneven grid (3+3+2, swing) is to time what a scale is to pitch: now the rhythm box
 
 ### Note decay: intensity as the clue for repeated notes
 
@@ -167,7 +187,7 @@ half-life .5 beat  75%  61%  35%   5%   2%
 * the grid needs at least 2 ticks per repeated note. With 1, every reading lands at the same point of the fade
 * it needs a threshold, so that the overshoot of the filter is not taken for a new note
 * the new intensity must be read at the start of the note. The average over the note, as now, would make every new note quieter
-* the rhythm curve does not have the first limit: it keeps the number of notes when smoothed. The decay could still be useful for the sound (a plucked contour) or for articulation
+* not needed to find the note starts, now that the rhythm is kept exactly. The decay could still be useful for the sound (a plucked contour) or for articulation
 
 ## muse (v1)
 
@@ -197,37 +217,24 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 ### open questions from v1
 
 * [ ] is an overshoot of 4% enough? A sharper filter (more lobes) overshoots more but also ripples around each jump
-* [ ] note decay: use it, and for what (finding the note starts, the sound, articulation), if the rhythm curve already decides when a note starts?
-* [ ] if used: a fixed half-life (natural, but short notes barely fade) or a fixed fraction of each note (same clue for every note, less natural)? Which threshold?
+* [ ] note decay: use it for the sound or articulation? A fixed half-life (natural, but short notes barely fade) or a fixed fraction of each note?
 * [ ] sound leaking into a silence: keep it, or cut the contours at the silences?
-* [ ] dither for pitch: carry the rounding error of a tick to the next (like the sigma-delta of the rhythm side), to turn glides into ornaments and passing notes. For `muse2/`?
+* [ ] dither for pitch: carry the rounding error of a tick to the next (a sigma-delta), to turn glides into ornaments and passing notes. For `muse2/`?
 
 ## rhythm (next round)
 
 Added to this draft, not to `muse2/`. Same rules as v1: one melody line, both languages, everything saved in the URL.
 
-* a rhythm curve from the note starts, smoothed with the same filter as pitch
-* new notes start where the rhythm side says (see Rhythm above). The pitch contour gives their pitch, the intensity contour their loudness
-* new setting: meter pull, 0 to 1. The grid setting already exists
-* new settings saved in the URL. URLs saved by the draft before still load, with default values
-* the picture shows the rhythm curve and the note starts of the 3 versions
-* stats: notes in => notes out, and notes lost to a coarse grid
+* the notation of [notation.md](notation.md), which the rhythm box also uses
+* a rhythm box next to the scale box (see Rhythm above). It replaces the grid setting
+* a new note starts where the rhythm says, no longer where the rounded pitch changes. Repeated notes stay separate
+* smoothing applies to pitch and loudness only
+* stats: notes in => notes out
 * built-in checks:
-  - no smoothing, same scale, same grid => the original melody, pitch and rhythm
-  - a constant curve => the Euclidean patterns above
-  - smoothing keeps the number of notes, except those lost to a coarse grid
-* the dotted melody above as a 4th example
+  - no smoothing, both boxes empty => the original melody, pitch and rhythm
+  - no smoothing, empty rhythm box => as many notes out as in
+* a dotted melody as a 4th example: `[C3D]2 [E3F]2 [G3A]2 B2 [c3B]2 [A3G]2 F2 z2`
 
 ### open questions
 
-Resolve before the next round of coding:
-
-* [ ] old or new: replace the v1 rule (a new note where the rounded pitch changes) with the rhythm side, or keep both as an option to compare?
-* [ ] pitch change between two note starts: keep the pitch read at the start (same number of notes), or start a new note (more notes)? Read the pitch at the start of the note, or its average over the note?
-* [ ] silences: from the intensity curve as now (short ones vanish when smoothed), or from the rhythm side, e.g. a curve of sounding vs silent (see articulation)?
-* [ ] smoothing: one setting for pitch, intensity and rhythm, or a separate one for rhythm? Same filter shape?
-* [ ] meter: typed in the melody (e.g. `4/4`, `6/8`, `3+3+2`), chosen in a menu, or read from the MIDI file? Which weights for 3/4, 6/8 and uneven meters? Which default pull?
-* [ ] coarse grid: when the curve asks for more than one note per tick, drop the extra notes, or delay them to the next ticks (the running error can carry them)?
-* [ ] weight of a note start: 1 for every start (keeps the number of notes), or more for loud notes (accents)?
-* [ ] picture and sound: where to draw the rhythm curve (its own strip below intensity?). Can the contours voice make it heard (e.g. clicks at the rate of the curve), or only the new notes?
-* [ ] which of the other inverter ideas (articulation, accents, free timing, uneven grid) belong to the next round?
+* [ ] empty scale box and notes outside the key: with only the notes of `K:`, a `^F` in C major is changed, so the result is not the original. Add the outside notes of the melody to the scale?
