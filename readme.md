@@ -44,3 +44,6 @@ Use the **GitHub** app for personal edits and tweaks.
 - `-urbi/`: the map needs `docs/_lib/ol.css` (OpenLayers), which was never committed.
 - `-npm/`: needs the npm registry (registry.npmjs.com); untested, since the cloud sandbox blocks it.
 - Links saved before 2025-05-22 were made with the old compression (`shorter-string`) and may no longer open in apps using `hash-data.js`. Home page examples work.
+- `_src/lang-swap.js`: an element marked `data-lang` with no version in the page's starting language loses all its children, and the next language switch then throws (`el.querySelector('[lang]')` is null). No page hits it today.
+- `_src/hash-data.js`: opening a page without a hash writes one as a new history entry, so Back returns to the bare address, which writes the hash again (Back seems stuck). `history.replaceState` would avoid it.
+- `_src/data-lang.js`: the language fallback (`closest`) compares letter by letter, so `#zh` on the 404 page falls back to English instead of `zh-Hant` or `zh-Hans`.
