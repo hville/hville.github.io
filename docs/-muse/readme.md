@@ -29,14 +29,14 @@ A melody read like an image: the same ideas, under other names.
 
 | Image | Music | In muse |
 |---|---|---|
-| resolution | grid (how finely time is cut) | size of the dithering steps |
+| resolution | grid (how finely time is cut) | rhythm box |
 | pixel | note | one or more ticks |
 | hue | pitch | pitch contour |
 | palette | scale | scale box |
 | saturation | timbre | not yet |
 | opacity | let ring or damp | silences `x` and `z` |
 | luminance | loudness (MIDI velocity) | intensity contour |
-| dithering | trill | dithering setting |
+| dithering | trill | dithering, with a fast rhythm |
 | blur | smoothing | smoothing setting |
 | gradient | glide (glissando) | contours, as played |
 | banding | run of scale notes | new notes on a glide |
@@ -90,7 +90,7 @@ A melody read like an image: the same ideas, under other names.
 
 * channel (0-15) => each processed separately
 * the rhythm (the melody's own, or a pattern) => sets when each new note starts and how long it lasts
-  - with dithering, a note is cut into smaller steps (see Dithering below)
+  - with dithering, the rounding error goes to the next note (see Dithering below)
 * for every note, read both contours in the middle of the note and quantize to the closest allowed MIDI pitch (0-127) and intensity (0-127).
   - long note or repeated identical notes? The rhythm decides when a note starts, the pitch contour only which note
 * output as MIDI 1.0 (MIDI 2.0 dropped). Non-tempered scales later, e.g. with pitch bend
@@ -116,33 +116,30 @@ Two boxes, and empty means "keep the melody's own" in both (here without ditheri
 * a busy passage of the melody does not make the new notes louder: loudness only follows the loudness contour
 * like the halftone of a printed photo: a fixed grid of dots, and only the size of the dots changes
 
-### Dithering: trills that follow the curve
+### Dithering: the error goes to the next note
 
-A third option, next to the new scale and the new rhythm. Each works alone or with the others.
+A third option, on or off, next to the new scale and the new rhythm. Each works alone or with the others. On and off both sound good, in different ways.
 
-* every note is cut into equal steps of a fixed size: half, third or quarter of a beat. A note shorter than a step stays one note
-* error diffusion: each step takes the closest allowed note to the pitch contour plus the error left by the steps before, and passes its own error on
-* free: any step may wander, also the one on the beat. The aim is to follow the whole curve, not each note of the melody, which is only an approximation
-* equal steps inside a note are joined. A new note still starts where the rhythm says
+* off: each new note is the closest allowed note
+* on (error diffusion): each note takes the closest allowed note to the pitch contour plus the error left by the notes before, and passes its own error on
+* one note in, one note out: dithering never changes the rhythm, only the rhythm box does. Trills only come with a fast rhythm such as `[BB]`
+* the aim is to follow the whole curve, not each note of the melody, which is only an approximation
 * allowed notes: the scale box. If it is empty, the note names found in the melody, in any octave
-* the more smoothing, the more there is to dither. With no smoothing and no new scale, nothing changes
-* the ear does not blend notes as the eye blends dots: the result is heard as ornaments and passing notes, not as a pitch in between
+* with no smoothing and no new scale, nothing changes
 
-Tested on 2026-12-25 in a scratch script (not kept) with the app's own parser and filter, on paper only, not by ear. Scale `C D E G A`, no smoothing:
+From Frère Jacques, in the scale `C D E G A` without smoothing. The first F leaves an error that lifts the second one, so a repeated phrase comes back varied:
 
-* steps of a third, a steady note
-  ```text
-  F    [EGE][EGE]   leans to E
-  F#   [GEG][GEG]   leans to G
-  ```
-* steps of a half, from Frère Jacques. The two halves differ, because the error carries over
-  ```text
-  source   E F    G2 E    F    G2
-  closest  E E    G2 E    E    G2
-  dither   E [EG] G2 [DE] [GE] G2
-  ```
+```text
+source  E F G2 E F G2
+off     E E G2 E E G2
+on      E E G2 E G G2
+```
 
-Considered: *anchored*, where each note starts on its closest scale note and only the steps after it wander. The tune is easier to recognize, but it follows the curve less.
+Tried by ear and dropped, because the rhythm felt off:
+
+* cutting every note into steps of a half, third or quarter of a beat, with equal steps joined: long and short notes mixed at random
+* the same with every step played: `[EGE]`, `[GEG]`
+* still erratic to the ear: dithering with a fast rhythm such as `[BB]` and some smoothing
 
 ### Set aside: rhythm curve and meter pull
 
@@ -242,12 +239,12 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 * it overshoots by about 4% of a jump: one semitone for a jump of two octaves, so it rarely changes a note by itself
 * with smoothing, the sound leaks a little into a silence. The pitch there is halfway between the notes on each side
 * MIDI import: first voice only, top note of the chords, rounded to 1/24 beat. A long file makes a very long URL
-* playback was only checked in a headless browser, by the moving line and the errors, not by ear
+* sound: one oscillator and one filter per voice. A sharp attack, a quick decay, and high harmonics that fade first (`PLUCK` in `index.html`)
 
 ### open questions from v1
 
 * [ ] is an overshoot of 4% enough? A sharper filter (more lobes) overshoots more but also ripples around each jump
-* [ ] note decay: use it for the sound or articulation? A fixed half-life (natural, but short notes barely fade) or a fixed fraction of each note?
+* [ ] note decay: the sound has one now. Should the loudness contour follow it too? The contour would rise and fall with each note, and new notes read in the middle would be softer
 * [ ] sound leaking into a silence: keep it, or cut the contours at the silences?
 
 ## files

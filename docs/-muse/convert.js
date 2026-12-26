@@ -77,36 +77,28 @@ export function contours(notes, width) {
 	of the note, say which note and how loud.
 	scale: Set of allowed pitch classes, or null to keep the notes of the melody
 	pattern: notes of the rhythm box (before join), or null to keep the rhythm of the melody
-	steps: dithering steps per beat, or 0
+	dither: true to carry the rounding error of each note to the next (error diffusion)
 */
-export function convert(notes, curves, {scale, pattern, steps}) {
-	if (!scale && !pattern && !steps) return notes
+export function convert(notes, curves, {scale, pattern, dither}) {
+	if (!scale && !pattern && !dither) return notes
 	const pcs = scale ?? new Set(notes.filter( n => n.p !== null ).map( n => n.p % 12 )),
 				levels = Array.from({length: 128}, (_, p) => p).filter( p => pcs.has(p % 12) ),
 				closest = x => levels.reduce( (best, l) => Math.abs(l - x) < Math.abs(best - x) ? l : best ),
 				out = []
 	let t = 0, error = 0
 	for (const slot of pattern ? tile(pattern, curves.total) : notes) {
-		const mid = t + slot.d / 2, start = t,
+		const mid = t + slot.d / 2,
 					source = curves.seg(mid),
 					// every note of the melody stays when its rhythm does, even if smoothing makes it very soft
 					v = Math.round(Math.min(127, Math.max(pattern ? 0 : 1, curves.level(mid))))
 		t += slot.d
 		if (slot.p === null || !v || !scale && source.p === null) out.push({p: null, d: slot.d, v: 0})
-		else if (!steps) out.push({p: scale ? closest(curves.pitch(mid)) : source.p, d: slot.d, v})
 		else {
-			// error diffusion: what a step misses is added to the next one
-			const n = Math.max(1, Math.round(slot.d * steps)), d = slot.d / n
-			let last, same
-			for (let i = 0; i < n; ++i) {
-				const x = curves.pitch(start + (i + .5) * d) + error, p = closest(x)
-				error = x - p
-				if (last?.p === p) last.d = slot.d * ++same / n
-				else {
-					out.push(last = {p, d, v})
-					same = 1
-				}
-			}
+			// without dithering, the closest allowed note. With it, what a note misses is added to the next one
+			const x = curves.pitch(mid) + (dither ? error : 0),
+						p = scale || dither ? closest(x) : source.p
+			error = x - p
+			out.push({p, d: slot.d, v})
 		}
 	}
 	return out

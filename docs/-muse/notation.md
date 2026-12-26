@@ -99,7 +99,7 @@ The rhythm box takes a short pattern in the same notation. It repeats until the 
 
 Skipped without an error: other `!…!` marks, the one-letter marks `.~HLMOPSTuv`, `"…"` chord names and text, `{…}` grace notes, slurs `(` `)`, `%` comments to the end of the line, `\` at the end of a line. Anything else is listed as an error, as now. That includes ABC's `(3` tuplets and `>` `<` dotted pairs, so that a copied tune is not read with a wrong rhythm.
 
-Trills are not written (`T` is ignored): they only come out of the dithering, in the new notes.
+Trills are not written (`T` is ignored): they only come out of dithering with a fast rhythm, in the new notes.
 
 ## Departures from ABC 2.1
 
@@ -114,7 +114,7 @@ Trills are not written (`T` is ignored): they only come out of the dithering, in
 
 ## Saved state (URL)
 
-- `m`: the text as typed. The tempo key `t` goes away (tempo is `Q:` in the text). New keys: `r` rhythm, `d` dithering (steps per beat, 0 for off). The grid key `g` goes away. Other keys unchanged: `s` scale, `k` smoothing.
+- `m`: the text as typed. The tempo key `t` goes away (tempo is `Q:` in the text). New keys: `r` rhythm, `d` dithering (1 on, 0 off). The grid key `g` goes away. Other keys unchanged: `s` scale, `k` smoothing.
 - muse is a draft: links saved before a change are not converted.
 - Once published, the meaning of `m` never changes. A new syntax goes under a new key (old key converted on load) or in a new folder (`muse2/`).
 - Size is not a constraint. The state is deflate-compressed: Frère Jacques takes 50 to 90 URL characters in every notation compared.
