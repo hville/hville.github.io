@@ -5,6 +5,7 @@
 //   node check.js                 every page
 //   node check.js bwt zero        only these folders (and the home page)
 //   node check.js --shots <dir>   also save phone-width screenshots
+//   node check.js --serve         only serve docs/ at http://localhost:8000 (PORT to change)
 //
 // Serves docs/ like GitHub Pages: docs/ is the root, unknown paths get 404.html,
 // any origin may load files (as from an iframe srcdoc).
@@ -17,15 +18,15 @@ import {existsSync} from 'node:fs'
 import {join, extname} from 'node:path'
 import {createRequire} from 'node:module'
 
-const {chromium} = createRequire(import.meta.url)('playwright'),
-			root = join(import.meta.dirname, 'docs'),
+const root = join(import.meta.dirname, 'docs'),
 			types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml',
 				'.json':'application/json', '.atom':'application/atom+xml', '.png':'image/png', '.jpg':'image/jpeg'}
 
 const args = process.argv.slice(2),
 			shotIndex = args.indexOf('--shots'),
 			shots = shotIndex < 0 ? null : args.splice(shotIndex, 2)[1],
-			only = args.map( a => a.replace(/^docs\/|\/$/g, '') )
+			serving = args.includes('--serve'),
+			only = args.filter( a => a !== '--serve' ).map( a => a.replace(/^docs\/|\/$/g, '') )
 
 // static server
 const server = createServer(async (req, res) => {
@@ -35,8 +36,14 @@ const server = createServer(async (req, res) => {
 	res.writeHead(found ? 200 : 404, {'access-control-allow-origin': '*', 'content-type': types[found || '.html'] ?? 'application/octet-stream'})
 	res.end(await readFile(found ? path : join(root, '404.html')))
 })
-await new Promise( ok => server.listen(0, ok) )
+await new Promise( ok => server.listen(serving ? process.env.PORT || 8000 : 0, ok) )
 const base = `http://localhost:${server.address().port}`
+if (serving) {
+	console.log(`serving docs/ at ${base}/ (ctrl+c to stop)`)
+	await new Promise( () => {} )
+}
+
+const {chromium} = createRequire(import.meta.url)('playwright')
 
 // pages: home, 404 (also from a nested missing path), every <folder>/index.html
 const folders = (await readdir(root, {withFileTypes: true}))
