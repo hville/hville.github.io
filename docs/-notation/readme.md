@@ -79,7 +79,7 @@ Next to each title, as in bwt: the number of characters and the percentage of th
 
 ## Existing music
 
-* **Built in**: about 10 short tunes in the public domain, typed for this page. They also show one ABC feature each: a key, 3/4 or 6/8, a triplet, a pickup, repeats with two endings
+* **Built in**: 11 short tunes in the public domain, typed for this page. They also show one ABC feature each: a key, 3/4 or 6/8, a triplet, a pickup, repeats with two endings
 * **Links out**: open the site, copy the ABC, paste it here
 
 No search inside the page: abcnotation.com refuses automated requests. The Session accepts them from any web page, but see its terms.
@@ -96,7 +96,7 @@ Collections checked on 2026-12-30:
 
 ## Reading standard ABC
 
-muse reads its own shorter version of ABC, and would misread a copied tune, sometimes without an error. The new reader follows ABC 2.1 where the two differ:
+muse reads its own shorter version of ABC, and would misread a copied tune, sometimes without an error. The ABC reader follows ABC 2.1 where the two differ:
 
 | | Standard ABC | muse |
 |---|---|---|
@@ -113,8 +113,10 @@ Simplifications:
 * chord => its top note, as in the MIDI import of muse
 * several tunes pasted => the first one. Several voices => the first one
 * grace notes, lyrics, chord names, decorations => left out, and listed
+* jumps such as D.C. => not played, and listed
+* more than two passes (`|::`, `|1,3`) => played twice, and listed as not understood
 
-Where the standard leaves a choice, the reader does the same as the abc2midi program: an accidental holds for all octaves until the end of the bar, and `Q:120` counts quarter notes. When writing, the accidental is repeated where programs disagree.
+Where the standard leaves a choice, the reader does the same as the abc2midi program: an accidental holds for all octaves until the end of the bar, `Q:120` counts quarter notes, and in `:|2 E :|` the last sign only closes the second ending. When writing, the accidental is repeated where programs disagree.
 
 Limits of the other notations, shown under each result: RTTTL has only octaves 4 to 7 and lengths down to 1/32, so tunes move by whole octaves and triplets are rounded.
 
@@ -122,7 +124,7 @@ Limits of the other notations, shown under each result: RTTTL has only octaves 4
 
 Every reader makes the same description of the tune, and every writer starts from it. A new format needs one reader or one writer, never one per pair.
 
-The description is the tune as written: notes (pitch, length, intensity), bar lines, repeats, endings and parts, with the key, meter and tempo. The muse reader already builds it, then plays it out into a plain list of notes, which is all muse needs. So:
+The description is the tune as written: notes (pitch, length, intensity), bar lines, repeats, endings and parts, with the key, meter and tempo. It is then played out into a plain list of notes, which is all muse needs. So:
 
 * notations with repeats are written from the tune as written
 * notations without, and muse itself, use the notes as played
@@ -141,7 +143,7 @@ Checks done on 2026-12-30, with scratch scripts (not kept) on the 1,034 Nottingh
 * ABC => muse => ABC, and back: the same notes and repeats for all
 * the ABC reader against abc2midi: the same notes for all, repeats set aside, except 22 tunes with chords that could not be compared. With repeats, 31 more differ. About 10 were looked at: unclear repeat signs in the source, or ornaments that abc2midi plays
 * LilyPond compiled by LilyPond, MML played by the mml-iterator library, Strudel by its own engine: the same notes as played, for all but one tune in Strudel, where rounded lengths add up to a tiny gap at the end
-* the muse page reads and writes exactly as before
+* the muse page reads and writes exactly as before, but for three errors of its reader fixed since: a list of voices before `K:` hid the key, repeated part names without a play order changed the order of the notes, and `:|2 E :|` played E twice
 
 ## Later
 
