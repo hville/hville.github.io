@@ -8,20 +8,20 @@
 +-----------------------------+
 ```
 
-Type or paste a melody in ABC, the most common text notation online, and see it live in the muse notation and in other common ones. Built like the [bwt](../bwt/) page: one box to type in, the results below.
+Type or paste a melody in ABC, the most common text notation online, or in the muse notation, and see it live in the other and in more common ones. Built like the [bwt](../bwt/) page, with the size of each result, to see which notation is the most compact.
 
-**Status:** requirements being discussed, no page yet. Lines marked *(proposed)* are not decided.
+**Status:** requirements decided on 2026-12-30, no page yet.
 
 ## Goals
 
 * Bring existing music into [muse](../-muse/readme.md) without retyping it
-* Compare notations side by side, and learn how each one thinks
+* Compare notations side by side: how each one thinks, and how compact it is
 * Never lose something silently: the page lists what a translation left out
 * One set of translators, shared with muse
 
-Not a goal: a score editor, or full support of any format. One melody line, like muse.
+Not goals: a score editor, full support of any format, or sound (muse plays). One melody line, like muse.
 
-## Why ABC as the input
+## Why ABC
 
 * the largest open collections of tunes as plain text: the abcnotation.com index lists hundreds of thousands, mostly folk
 * short, typed on any keyboard, readable without software
@@ -31,32 +31,58 @@ Not a goal: a score editor, or full support of any format. One melody line, like
 ## The page
 
 1. **Examples**, a dropdown as in montecode3: a few complete tunes, then links to free collections
-2. **ABC**: the text box, saved in the URL as typed
-3. **Messages**: what was not understood, what was left out (chords, grace notes, lyrics, other voices)
-4. **muse**: the result, with a link that opens it in muse
-5. **Other notations**, one block each
+2. **ABC**: a text box
+3. **muse**: a text box, with a link that opens the tune in muse, to play it
+4. **Messages**: what was not understood, what was left out (chords, grace notes, lyrics, other voices)
+5. **Other notations**, one block each, to read and copy
 
-The same bar, *E F G, then G A G F E C* from Frère Jacques:
+Both boxes can be edited. Typing in one rewrites the other and all the results. The URL saves the text of the last box typed in, exactly as typed, and which box it was.
 
-| Notation | Text | Used for | Version |
-|---|---|---|---|
-| ABC | `E2F2 G4\|GAGF E2C2` | folk tunes | input |
-| muse | `E F G2 \| [GA] [GF] E C` | muse | v1 |
-| Note names | `E4 F4 G4 …` in English, `mi3 fa3 sol3 …` in French | learning | v1 *(proposed)* |
-| LilyPond | `e'4 f'4 g'2 g'8 a'8 g'8 f'8 e'4 c'4` | engraved scores | v1 *(proposed)* |
-| Strudel / Tidal | `e4 f4 g4@2 [g4 a4] [g4 f4] e4 c4` | live coding | v1 *(proposed)* |
-| MML | `o4 l4 e f g2 g8 a8 g8 f8 e c` | game music | v1 *(proposed)* |
-| RTTTL | `d=4,o=4,b=120:e,f,2g,8g,8a,8g,8f,e,c` | ringtones, buzzers | v1 *(proposed)* |
-| MIDI | file to download | everything else | v1 *(proposed)* |
-| MusicXML | file to download | MuseScore and other editors | later |
-| Sheet music | picture | reading | later, see questions |
+### Notations
+
+The same bars, *E F G, then G A G F E C* from Frère Jacques:
+
+| Notation | Text | Used for |
+|---|---|---|
+| ABC | `E2F2 G4\|GAGF E2C2` | folk tunes |
+| muse | `E F G2 \| [GA] [GF] E C` | muse |
+| Note names | `E4 F4 G4 …` in English, `mi3 fa3 sol3 …` in French | learning |
+| LilyPond | `e'4 f'4 g'2 g'8 a'8 g'8 f'8 e'4 c'4` | engraved scores |
+| Strudel / Tidal | `e4 f4 g4@2 [g4 a4] [g4 f4] e4 c4` | live coding |
+| MML | `o4 l4 e f g2 g8 a8 g8 f8 e c` | game music |
+| RTTTL | `d=4,o=4,b=120:e,f,2g,8g,8a,8g,8f,e,c` | ringtones, buzzers |
+| MIDI | file to download | everything else |
 
 Middle C is C4 in English and do3 in French.
 
+### Repeats
+
+A repeat typed in the tune stays a repeat wherever the notation has one. The page does not look for repeats that were not typed.
+
+| Notation | A bar played twice | Two endings, parts |
+|---|---|---|
+| ABC, muse | `\|:CDEC:\|` | kept |
+| Note names | `\|: C4 D4 E4 C4 :\|` | endings kept, parts written out |
+| LilyPond | `\repeat volta 2 { c'4 d' e' c' }` | endings kept, parts written out |
+| Strudel / Tidal | `[c4 d4 e4 c4]@4!2` | written out |
+| MML | `[c d e c]2` | written out |
+| RTTTL, MIDI | none | written out |
+
+MML has dialects, and some have no loops or write them another way. To choose and name one on the page.
+
+### Character count
+
+Next to each title, as in bwt: the number of characters and the percentage of the ABC count, e.g. `33 / 39 = 85%` for Frère Jacques in muse.
+
+* counted on the text the page writes, the shortest it can, spaces included. MIDI counts bytes
+* same rule for ABC and muse: a typed box shows the count of its shortest form, so that titles, comments and chord names don't distort the comparison
+
 ## Existing music
 
-* **Built in** *(proposed)*: about 10 short tunes in the public domain, typed for this page. They also show one ABC feature each: a key, 3/4 or 6/8, a triplet, a pickup, repeats with two endings
-* **Links out** *(proposed)*: open the site, copy the ABC, paste it here
+* **Built in**: about 10 short tunes in the public domain, typed for this page. They also show one ABC feature each: a key, 3/4 or 6/8, a triplet, a pickup, repeats with two endings
+* **Links out**: open the site, copy the ABC, paste it here
+
+No search inside the page: abcnotation.com refuses automated requests. The Session accepts them from any web page, but see its terms.
 
 Collections checked on 2026-12-30:
 
@@ -82,33 +108,36 @@ muse reads its own shorter version of ABC, and would misread a copied tune, some
 
 How often it matters, in the 1,034 Nottingham tunes: 37% have no `L:`, 40% have accidentals, 14% have triplets, 2% have chords, 79% have repeats, 38% have parts.
 
-Simplifications *(proposed)*:
+Simplifications:
 
 * chord => its top note, as in the MIDI import of muse
 * several tunes pasted => the first one. Several voices => the first one
 * grace notes, lyrics, chord names, decorations => left out, and listed
-* repeats and parts => written out in full, in the order played
 
 ## Shared code
 
-Every reader makes the same list of notes, and every writer starts from it. This is the list muse already uses (pitch, length, intensity), with the key, meter and tempo. A new format needs one reader or one writer, never one per pair.
+Every reader makes the same description of the tune, and every writer starts from it. A new format needs one reader or one writer, never one per pair.
 
-One folder, `docs/_src/notation/`, used by both pages *(proposed)*:
+The description is the tune as written: notes (pitch, length, intensity), bar lines, repeats, endings and parts, with the key, meter and tempo. The muse reader already builds it, then plays it out into a plain list of notes, which is all muse needs. So:
 
-* `muse.js`, `midi.js`: moved from `-muse/`, same behaviour
+* notations with repeats are written from the tune as written
+* notations without, and muse itself, use the notes as played
+
+One folder, `docs/_src/notation/`, used by both pages:
+
+* `muse.js`, `midi.js`: moved from `-muse/`. The muse reader also returns the tune as written, and the writer accepts it, repeats included. Nothing changes on the muse page
 * `abc.js`: new, reads and writes standard ABC
 * one small file for each other notation, writing only
 
 Checks:
 
-* ABC => muse => ABC, and ABC => MIDI => notes: the same notes come back
+* ABC => muse => ABC, and back: the same notes and the same repeats
+* ABC => MIDI => notes: the same notes as played
+* each notation, with its repeats played out, has the same notes
 * the 1,034 Nottingham tunes are read without a crash, and every message is explained
 
-## Open questions
+## Later
 
-* [ ] which notations in v1? Proposed: those marked v1 above
-* [ ] one way only (ABC in), or can any box be edited? Proposed: one way first, as in bwt. The muse and MIDI readers exist already, so they can become inputs later
-* [ ] examples: built-in tunes and links, or also a search inside the page? Proposed: no search. abcnotation.com refuses automated requests. The Session allows searches from any web page, but its ban on AI tools means that part would have to be written and tested without one
-* [ ] repeats: written out in full, or kept as `|: :|`? Proposed: in full. Keeping them needs a richer list of notes, in muse too
-* [ ] sheet music: the abcjs library draws it from ABC (MIT licence, 0.5 MB, 150 KB compressed). It is a new dependency. Proposed: after v1
-* [ ] sound: a play button here, or only through the link to muse? Proposed: only through muse
+* MusicXML file to download, for MuseScore and other editors
+* sheet music: the abcjs library draws it from ABC (MIT licence, 0.5 MB, 150 KB compressed). A new dependency
+* find repeats that were not typed, e.g. in a MIDI import
