@@ -17,7 +17,8 @@ The owner may perform edits from a phone with limited screen size. Explain chang
 - **Every visible string in both English and French.**
 - **No secrets.** Don't add keys or tokens. Don't edit `docs/_env/`.
 - **No new dependency without asking** in the PR description first.
-- **Nothing raw or bulky inside `docs/`.** Everything in `docs/` is published live on GitHub Pages. Put non-published datasets and offline data-prep files in `data/<app>/` at the repo root (compressed when large; never secrets or PII, since the repo is public); commit only the compact static files the page actually serves inside `docs/<app>/`.
+- **One script language: JavaScript.** Pages use plain ES modules; offline scripts (checks, generators) are Node ES modules run with `node`, like `makefeed.js` and `check.js`. No Python or other script languages in this repo (the private data repo below may use any).
+- **Nothing raw or bulky in this repo.** It is public, and everything in `docs/` is published live on GitHub Pages. Purchased or raw datasets and their preprocessing live in the private repo [`hville/schemist-data`](https://github.com/hville/schemist-data) (one folder per app, e.g. `resto/`, whose `readme.md` has that side's status and next steps). To work on both, have it next to this repo (`../schemist-data`): a cloud session must have it attached, since it is private. Commit here only the compact, privacy-clean static files a page actually serves, inside `docs/<app>/`.
 
 ## Layout
 
@@ -34,8 +35,6 @@ docs/                 served site root (GitHub Pages, CNAME schem.ist, .nojekyll
   _lib/               third-party static files (water-dark2.css, imported by main.css)
   _data/              reference/scratch data, not part of any app
   _env/               API key (see readme)
-data/                 non-published datasets & offline prep files (in repo, off GitHub Pages; no secrets or PII)
-  <app>/              per-app working data (e.g. data/resto/)
 .github/workflows/    feed.yml (see Feed below)
 .editorconfig         indentation and line endings
 package.json          npm dependencies + unnode devDependency
@@ -120,7 +119,7 @@ Rules:
 ## Before opening a PR — check your work
 
 1. Run `node check.js` (or `node check.js <folder> …` for some apps only). It serves `docs/` like GitHub Pages, opens each page in every language of its `<data-lang>` list, and prints the title and errors. Add `--shots <dir>` for phone-width screenshots. Compare with a run on `main`: drafts may already have errors, a PR must not add any. `external:` lines are other hosts, mostly blocked in cloud sessions.
-2. For interactive checks, serve the site with `cd docs && python3 -m http.server 8000` (pages use absolute `/…` paths, so serve `docs/` as the root) and open every page you changed with a headless browser, in both `#en` and `#fr`:
+2. For interactive checks, serve the site with `node check.js --serve` (serves `docs/` at http://localhost:8000 like GitHub Pages, as pages use absolute `/…` paths) and open every page you changed with a headless browser, in both `#en` and `#fr`:
    - text switches language, nothing left untranslated
    - set some state, reload the produced URL, confirm the same state comes back
    - confirm an old URL from the home page still loads (for changed apps)
