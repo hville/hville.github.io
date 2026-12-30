@@ -108,7 +108,7 @@ Checks:
 
 * [ ] which notations in v1? Proposed: those marked v1 above
 * [ ] one way only (ABC in), or can any box be edited? Proposed: one way first, as in bwt. The muse and MIDI readers exist already, so they can become inputs later
-* [ ] examples: built-in tunes and links, or also a search inside the page? Proposed: no search. The best collections have unclear terms, and the page would depend on another site
+* [ ] examples: built-in tunes and links, or also a search inside the page? Proposed: no search. abcnotation.com refuses automated requests. The Session allows searches from any web page, but its ban on AI tools means that part would have to be written and tested without one
 * [ ] repeats: written out in full, or kept as `|: :|`? Proposed: in full. Keeping them needs a richer list of notes, in muse too
 * [ ] sheet music: the abcjs library draws it from ABC (MIT licence, 0.5 MB, 150 KB compressed). It is a new dependency. Proposed: after v1
 * [ ] sound: a play button here, or only through the link to muse? Proposed: only through muse
