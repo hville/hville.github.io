@@ -1,60 +1,87 @@
-// What is worth a stroll. Anything not listed here is never requested nor drawn: for this map it does not exist.
-// Values are OpenStreetMap tags, see https://wiki.openstreetmap.org/wiki/Map_features
+// What is worth a stroll. Any place not listed here is never drawn: for this map it does not exist.
+// Remove a line to blank out that kind of place. The names on the left are the `subclass` values of
+// https://openmaptiles.org/schema/#poi, mostly the same as OpenStreetMap tags.
 
-// places, by group. The letter is what the URL uses to hide a group
+// The letter is what the URL uses to hide a group
 export const groups = {
-	f: { color: '#ffb454', tags: { // food and drink
-		amenity: 'cafe bar pub biergarten restaurant ice_cream food_court marketplace',
-		shop: 'bakery pastry confectionery chocolate cheese deli coffee tea spices'
+	f: { color: '#ffb454', kinds: { // food and drink
+		cafe: 'café // café',
+		bar: 'bar // bar',
+		pub: 'pub // pub',
+		biergarten: 'beer garden // brasserie en plein air',
+		restaurant: 'restaurant // restaurant',
+		ice_cream: 'ice cream // glacier',
+		food_court: 'food court // aire de restauration',
+		marketplace: 'market // marché',
+		bakery: 'bakery // boulangerie',
+		pastry: 'pastry shop // pâtisserie',
+		confectionery: 'sweets // confiserie',
+		chocolate: 'chocolate // chocolaterie',
+		cheese: 'cheese // fromagerie',
+		deli: 'deli // épicerie fine',
+		coffee: 'coffee // café en grains',
+		tea: 'tea // thé'
 	}},
-	s: { color: '#ff7eb6', tags: { // browsing
-		shop: 'books antiques art craft second_hand music musical_instrument games toys gift florist clothes shoes jewelry ceramics fabric pottery frame'
+	s: { color: '#ff7eb6', kinds: { // browsing
+		books: 'books // librairie',
+		antiques: 'antiques // antiquités',
+		art: 'art shop // galerie-boutique',
+		craft: 'crafts // artisanat',
+		second_hand: 'second hand // friperie, occasion',
+		charity: 'charity shop // boutique solidaire',
+		music: 'records // disquaire',
+		musical_instrument: 'musical instruments // instruments de musique',
+		video_games: 'video games // jeux vidéo',
+		games: 'games // jeux',
+		toys: 'toys // jouets',
+		gift: 'gifts // cadeaux',
+		florist: 'florist // fleuriste',
+		clothes: 'clothes // vêtements',
+		shoes: 'shoes // chaussures',
+		bag: 'bags // sacs',
+		jewelry: 'jewellery // bijouterie',
+		fabric: 'fabric // tissus',
+		interior_decoration: 'home decoration // décoration'
 	}},
-	c: { color: '#8ab8ff', tags: { // culture and sights
-		tourism: 'museum gallery artwork attraction viewpoint zoo aquarium',
-		amenity: 'theatre cinema arts_centre library fountain',
-		historic: 'monument memorial castle fort ruins church building ship lighthouse city_gate'
+	c: { color: '#8ab8ff', kinds: { // culture and sights
+		museum: 'museum // musée',
+		gallery: 'art gallery // galerie d\'art',
+		artwork: 'public art // art public',
+		attraction: 'sight // curiosité',
+		viewpoint: 'viewpoint // point de vue',
+		zoo: 'zoo // zoo',
+		aquarium: 'aquarium // aquarium',
+		theatre: 'theatre // théâtre',
+		cinema: 'cinema // cinéma',
+		arts_centre: 'arts centre // centre d\'art',
+		library: 'library // bibliothèque',
+		monument: 'monument // monument',
+		castle: 'castle // château',
+		ruins: 'ruins // ruines'
 	}},
-	g: { color: '#7fd18b', tags: { // green
-		leisure: 'park garden nature_reserve playground',
-		natural: 'wood beach'
+	g: { color: '#7fd18b', kinds: { // green
+		park: 'park or square // parc ou place',
+		garden: 'garden // jardin'
 	}}
 }
 
-const waters = { natural: 'water', waterway: 'river canal stream' },
-			// streets by line width. Alleys and paths are thin, motorways and trunk roads are left out
-			streets = {
-				pedestrian: 9, living_street: 7, residential: 6, unclassified: 6, tertiary: 8, secondary: 9, primary: 10,
-				footway: 1.5, path: 1.5, steps: 2, cycleway: 1.5, service: 2
-			},
-			maxKmh = 50
+// green areas, drawn whole
+const greens = ['park', 'garden', 'recreation_ground', 'wood', 'forest', 'beach'],
+			noWater = ['swimming_pool', 'dock'],
+			// width of streets. Motorways, trunk roads, ramps, tunnels, driveways and rails are left out
+			widths = { primary: 9, secondary: 8, tertiary: 7, minor: 5, busway: 5 },
+			paths = { pedestrian: 9, footway: 1.5, path: 1.5, cycleway: 1.5, steps: 2 },
+			// no need for a name to be worth a look
+			nameless = ['artwork', 'viewpoint', 'monument']
 
-const has = (tags, table) => Object.keys(table).some( k => table[k].split(' ').includes(tags[k]) )
-
-// '50', '30 mph'. No number: slow enough
-function isFast({maxspeed=''}) {
-	const speed = parseFloat(maxspeed)
-	return speed * (maxspeed.includes('mph') ? 1.609 : 1) > maxKmh
+export function groupOf({subclass, name}) {
+	if (name || nameless.includes(subclass)) for (const id in groups) if (Object.hasOwn(groups[id].kinds, subclass)) return id
 }
-
-// => {type: 'place', group} | {type: 'water'} | {type: 'street', width, walk} | undefined
-export function classify(tags={}) {
-	for (const id in groups) if (has(tags, groups[id].tags)) return {type: 'place', group: id}
-	if (has(tags, waters)) return {type: 'water'}
-	const width = streets[tags.highway]
-	if (width && !isFast(tags)) return {type: 'street', width, walk: tags.highway === 'pedestrian'}
-}
-
-const anyOf = words => `"^(${ words.replaceAll(' ', '|') })$"`
-
-// Overpass query for a box [south, west, north, east]
-export function query(box) {
-	const places = Object.values(groups).flatMap( g => Object.entries(g.tags) )
-		.map( ([k, words]) => `nwr[${k}~${ anyOf(words) }];` ).join('')
-	return `[out:json][timeout:25][bbox:${ box }];`
-		+ `(${ places }way[natural=water];way[waterway~${ anyOf(waters.waterway) }][!tunnel];`
-		+ `way[highway~${ anyOf(Object.keys(streets).filter( k => k !== 'service' ).join(' ')) }][footway!~"sidewalk|crossing"][!tunnel];`
-		+ `way[highway=service][service=alley];);out geom;`
-		// lakes and rivers can be huge: only the part inside the box
-		+ `rel[natural=water];out geom(${ box });`
+export const isGreen = tags => greens.includes(tags.subclass)
+export const isWater = tags => !noWater.includes(tags.class) && tags.brunnel !== 'tunnel'
+export const isWalk = tags => tags.subclass === 'pedestrian'
+// undefined: not a street for walking
+export function widthOf({class: type, subclass, service, brunnel, expressway, ramp}) {
+	if (brunnel === 'tunnel' || expressway || ramp) return
+	return type === 'path' ? paths[subclass] : type === 'service' ? (service === 'alley' ? 2 : undefined) : widths[type]
 }

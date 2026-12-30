@@ -17,7 +17,6 @@
 		#more, #less { right: .5em; width: 2.75em; height: 2.75em; padding: 0; }
 		#more { top: .5em; }
 		#less { top: 3.75em; }
-		#explore { bottom: .75em; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 		#groups { display: flex; flex-wrap: wrap; gap: .25em 1.25em; }
 		#groups label { white-space: nowrap; }
 		#groups i { display: inline-block; width: .8em; height: .8em; border-radius: 50%; }
@@ -45,7 +44,6 @@
 	<canvas id=map></canvas>
 	<button id=more data-lang="this.ariaLabel = this.lang === 'fr' ? 'agrandir' : 'zoom in'"><b>+</b></button>
 	<button id=less data-lang="this.ariaLabel = this.lang === 'fr' ? 'réduire' : 'zoom out'"><b>−</b></button>
-	<button id=explore hidden data-lang>lift the fog here // lever le brouillard ici</button>
 </div>
 
 <div id=groups>
@@ -56,23 +54,23 @@
 </div>
 
 <div id=status role=status>
-	<p data-is=loading hidden data-lang>Exploring… this can take a few seconds. // Exploration… cela peut prendre quelques secondes.</p>
-	<p data-is=empty hidden data-lang>Nothing worth a stroll found here. // Rien trouvé ici qui vaille une balade.</p>
-	<p data-is=failed hidden data-lang>The free map service is busy or out of reach. Try again in a minute. // Le service de carte gratuit est occupé ou inaccessible. Réessayez dans une minute.</p>
+	<p data-is=loading hidden data-lang>Exploring… // Exploration…</p>
+	<p data-is=failed hidden data-lang>The map service is out of reach. Move the map to try again. // Le service de carte est inaccessible. Déplacez la carte pour réessayer.</p>
+	<p data-is=unsearched hidden data-lang>The search service is out of reach. Try again later. // Le service de recherche est inaccessible. Réessayez plus tard.</p>
 	<p data-is=unknown hidden data-lang>No such place found. // Aucun lieu trouvé.</p>
 	<p data-is=nowhere hidden data-lang>Your location is not available. // Votre position n'est pas disponible.</p>
 </div>
 
-<p id=place hidden><b></b> <span></span> <a target=_blank rel="noopener noreferrer" data-lang>website // site web</a></p>
+<p id=place hidden><b></b> <span></span> <a target=_blank rel="noopener noreferrer" data-lang>on OpenStreetMap // sur OpenStreetMap</a></p>
 
 <p data-lang>
 	<span lang=en>
 		Only what a casual stroller may enjoy is on this map. Offices, warehouses, highways and fast roads are not hidden: they do not exist.
-		Tap a dot for details. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
+		Tap a dot for details. Map: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
 	</span>
 	<span lang=fr>
 		Cette carte ne montre que ce qui peut plaire en flânant. Bureaux, entrepôts, autoroutes et voies rapides ne sont pas cachés : ils n'existent pas.
-		Touchez un point pour les détails. Données © <a href="https://www.openstreetmap.org/copyright">les contributeurs d'OpenStreetMap</a>.
+		Touchez un point pour les détails. Carte : <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, données d'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
 	</span>
 </p>
 
@@ -80,15 +78,13 @@
 import hashData from '../_src/hash-data.js'
 import {$} from '/_npm/@hugov/inhtml.js'
 import {groups} from './interest.js'
-import {getArea, findPlace} from './osm.js'
 import makeMap from './map.js'
 
 const start = '45.53500,-73.61200,16', // Little Italy, Montreal
 			boxes = [...document.querySelectorAll('#groups input')],
-			explored = [], // areas already loaded, as [south, west, north, east]
-			map = makeMap($`#map`, {onmove, onpick})
+			map = makeMap($`#map`, {onmove, onpick, onload})
 
-let busy = false, again = false, timer = 0, current = ''
+let timer = 0, current = '', picked = null
 
 for (const el of boxes) {
 	el.parentElement.querySelector('i').style.background = groups[el.value].color
@@ -97,11 +93,14 @@ for (const el of boxes) {
 		store()
 	}
 }
+$`#more`.onclick = () => map.zoomBy(1)
+$`#less`.onclick = () => map.zoomBy(-1)
 
 /* URL: latitude,longitude,zoom[,hidden groups] */
 
-const getHidden = () => boxes.filter( el => !el.checked ).map( el => el.value ).join('')
-
+function getHidden() {
+	return boxes.filter( el => !el.checked ).map( el => el.value ).join('')
+}
 const save = hashData( ({data}) => {
 	if (data === current && data) return // our own change, or only the language
 	const [lat, lon, zoom, hidden=''] = (data || start).split(','),
@@ -115,7 +114,6 @@ const save = hashData( ({data}) => {
 
 function go([lat, lon, zoom]) {
 	map.view = {lat: +lat, lon: +lon, zoom: +zoom}
-	explore()
 }
 function store() {
 	const {lat, lon, zoom} = map.view,
@@ -123,45 +121,7 @@ function store() {
 	current = [lat.toFixed(5), lon.toFixed(5), +zoom.toFixed(2), ...(hidden ? [hidden] : [])].join(',')
 	save({data: current})
 }
-
-/* exploring: only when asked, the map service is free and shared */
-
-function isExplored([s, w, n, e]) {
-	return explored.some( b => b[0] <= s && b[1] <= w && b[2] >= n && b[3] >= e )
-}
-
-function showButton() {
-	$`#explore`.hidden = busy || isExplored(map.box())
-}
-async function explore() {
-	if (busy) return again = true // moved elsewhere while loading
-	if (isExplored(map.box())) return showButton()
-	const box = map.box(1.3)
-	busy = true
-	showButton()
-	say('loading')
-	try {
-		const list = await getArea(box)
-		explored.push(box)
-		map.add(list)
-		say(list.length ? '' : 'empty')
-	} catch (e) {
-		console.warn(e)
-		say('failed')
-	}
-	busy = false
-	showButton()
-	if (again) {
-		again = false
-		explore()
-	}
-}
-$`#explore`.onclick = explore
-$`#more`.onclick = () => map.zoomBy(1)
-$`#less`.onclick = () => map.zoomBy(-1)
-
 function onmove() {
-	showButton()
 	clearTimeout(timer)
 	timer = setTimeout(store, 500)
 }
@@ -172,16 +132,20 @@ function visit({lat, lon}) {
 	go([lat, lon, 16])
 	store()
 }
+// free search service, for light use: only when asked, never while typing
 $`#search`.onsubmit = async evt => {
 	evt.preventDefault()
 	say('loading')
 	try {
-		const spot = await findPlace($`#where`.value)
+		const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${ encodeURIComponent($`#where`.value) }`,
+					res = await fetch(url, {signal: AbortSignal.timeout(15000)})
+		if (!res.ok) throw Error(`search ${ res.status }`)
+		const [spot] = await res.json()
 		say(spot ? '' : 'unknown')
 		if (spot) visit(spot)
 	} catch (e) {
 		console.warn(e)
-		say('failed')
+		say('unsearched')
 	}
 }
 $`#here`.onclick = () => {
@@ -195,17 +159,22 @@ $`#here`.onclick = () => {
 function say(what) {
 	for (const el of document.querySelectorAll('#status p')) el.hidden = el.dataset.is !== what
 }
-function onpick(place) {
-	const el = $`#place`,
-				tags = place?.tags ?? {},
-				url = tags.website ?? tags['contact:website'] ?? '',
-				kind = (tags.amenity ?? tags.shop ?? tags.tourism ?? tags.historic ?? tags.leisure ?? tags.natural ?? '').replaceAll('_', ' ')
-	el.hidden = !place
-	el.children[0].textContent = tags.name ?? kind
-	el.children[1].textContent = tags.opening_hours ?? ''
-	el.children[2].hidden = !/^https?:\/\//.test(url)
-	el.children[2].href = url
+function onload(pending, failed) {
+	say(pending ? 'loading' : failed ? 'failed' : '')
 }
+function onpick(place) {
+	picked = place
+	const el = $`#place`
+	el.hidden = !place
+	if (!place) return
+	const {group, kind, name, lat, lon} = place,
+				[en, fr] = groups[group].kinds[kind].split(' // '),
+				label = document.documentElement.lang === 'fr' ? fr : en
+	el.children[0].textContent = name ?? label
+	el.children[1].textContent = name ? `· ${ label } ·` : '·'
+	el.children[2].href = `https://www.openstreetmap.org/?mlat=${ lat }&mlon=${ lon }#map=19/${ lat }/${ lon }`
+}
+addEventListener('lang', () => onpick(picked))
 </script>
 
 </body>

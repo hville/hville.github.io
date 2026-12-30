@@ -1,13 +1,16 @@
 // Canvas map: streets, water and places, visible only around what is worth a stroll
-import {classify, groups} from './interest.js'
+import {getTile, ZOOM} from './tiles.js'
+import {groups, groupOf, isGreen, isWater, isWalk, widthOf} from './interest.js'
 
 const UNIT = 256 * 2**16, // map units: pixels at zoom 16
+			TILE = UNIT / 2**ZOOM,
+			layers = ['poi', 'transportation', 'transportation_name', 'water', 'waterway', 'landcover'],
 			FOG = 4, // the fog is drawn that many times smaller than the map
-			REACH = 75, // how far a place lifts the fog, in map units (about 125 m in Montreal)
+			REACH = 60, // how far a place lifts the fog, in map units (about 100 m in Montreal)
 			TAU = 2 * Math.PI,
 			font = 'system-ui, sans-serif'
 
-export const zooms = [13, 19]
+const zooms = [14.5, 19]
 
 // longitude, latitude <=> map units (web mercator)
 const toXY = ({lon, lat}) => [
@@ -19,76 +22,61 @@ const toLL = ([x, y]) => ({
 	lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / UNIT))) * 180 / Math.PI
 })
 
-export default function(canvas, {onmove, onpick}) {
+export default function(canvas, {onmove, onpick, onload}) {
 	const ctx = canvas.getContext('2d'),
 				land = document.createElement('canvas'), landCtx = land.getContext('2d'),
 				fog = document.createElement('canvas'), fogCtx = fog.getContext('2d', {willReadFrequently: true}),
 				halo = makeHalo(),
-				elements = new Map // everything explored so far
+				taken = [], // boxes with a label, [left, top, right, bottom]
+				tiles = new Map // 'x/y' => shapes, or null while loading
 
 	let center = [0, 0], zoom = 16, hidden = '', picked = null,
 			width = 0, height = 0, frame = 0,
-			origin = [0, 0], // paths are kept relative to a nearby point: canvas paths have few decimals
-			shapes = emptyShapes()
+			pending = 0, failed = false
 
 	const scale = () => 2 ** (zoom - 16),
 				toScreen = ([x, y]) => [
-					(x + origin[0] - center[0]) * scale() + width / 2,
-					(y + origin[1] - center[1]) * scale() + height / 2
+					(x - center[0]) * scale() + width / 2,
+					(y - center[1]) * scale() + height / 2
 				],
+				isTaken = box => taken.some( b => overlap(b, box) ),
 				shown = place => !hidden.includes(place.group),
 				redraw = () => frame ||= requestAnimationFrame(draw)
 
-	/* data => shapes */
+	/* tiles: loaded where the map goes, the most recent ones are kept */
 
-	function rebuild() {
-		origin = center
-		shapes = emptyShapes()
-		for (const el of elements.values()) {
-			const kind = classify(el.tags)
-			if (!kind) continue
-			const lines = getLines(el)
-			if (kind.type === 'water') addWater(lines, el.tags.waterway)
-			else if (kind.type === 'street') addStreet(lines[0], kind, el.tags.name)
-			else addPlace(el, lines, kind.group)
-		}
+	function eachTile(call) {
+		if (!width || !height) return
+		const [w, h] = [width, height].map( v => v / scale() / 2 ),
+					first = (v, half) => Math.floor((v - half) / TILE),
+					last = (v, half) => Math.floor((v + half) / TILE)
+		for (let x = first(center[0], w); x <= last(center[0], w); ++x)
+			for (let y = first(center[1], h); y <= last(center[1], h); ++y) call(x, y, `${ x }/${ y }`)
 	}
-	function getLines(el) {
-		const local = points => points.map( p => {
-			const [x, y] = toXY(p)
-			return [x - origin[0], y - origin[1]]
-		})
-		if (el.type === 'node') return [local([el])]
-		if (el.type === 'way') return cut(el.geometry).map(local)
-		return joinLines((el.members ?? [])
-			.filter( m => m.geometry && m.role !== 'inner' )
-			.flatMap( m => cut(m.geometry).map(local) ))
-	}
-	function addWater(lines, isLine) {
-		for (const line of lines) {
-			trace(shapes.shores, line)
-			if (!isLine && isClosed(line)) trace(shapes.water, line)
-		}
-	}
-	function addStreet(line, {width, walk}, name) {
-		if (!line) return
-		trace(shapes.streets[width] ??= new Path2D, line)
-		if (walk) trace(shapes.walks, line)
-		if (name) line.forEach( (b, i) => {
-			const a = line[i-1],
-						length = a ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0
-			if (length > 40) shapes.names.push({name, length, at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-				angle: Math.atan((b[1] - a[1]) / (b[0] - a[0] || 1e-9))})
+	function load() {
+		eachTile( async (x, y, key) => {
+			const shapes = tiles.get(key)
+			if (shapes === null) return
+			tiles.delete(key) // back in as the most recent
+			tiles.set(key, shapes ?? null)
+			if (shapes) return
+			onload(++pending, failed = false)
+			try {
+				tiles.set(key, getShapes(await getTile(x, y, layers), x, y))
+				redraw()
+			} catch (e) {
+				console.warn(e)
+				setTimeout( () => tiles.delete(key), 3000) // then the next move tries again
+				failed = true
+			}
+			onload(--pending, failed)
+			for (const old of tiles.keys()) if (tiles.size > 60 && tiles.get(old)) tiles.delete(old)
 		})
 	}
-	function addPlace({tags}, lines, group) {
-		const points = lines.flat()
-		if (!points.length) return
-		const xs = points.map( p => p[0] ), ys = points.map( p => p[1] ),
-					[x0, x1, y0, y1] = [min(xs), -min(xs.map( v => -v )), min(ys), -min(ys.map( v => -v ))],
-					area = new Path2D
-		lines.filter(isClosed).forEach( l => trace(area, l) )
-		shapes.places.push({tags, group, area, size: Math.max(x1 - x0, y1 - y0), at: [(x0 + x1) / 2, (y0 + y1) / 2]})
+	const visibleTiles = () => {
+		const list = []
+		eachTile( (x, y, key) => tiles.get(key) && list.push(tiles.get(key)) )
+		return list
 	}
 
 	/* drawing */
@@ -101,9 +89,11 @@ export default function(canvas, {onmove, onpick}) {
 		setSize(land, canvas.width, canvas.height)
 		setSize(fog, width / FOG, height / FOG)
 
-		const places = shapes.places.filter(shown)
-		drawFog(places)
-		drawLand(places, ratio)
+		const near = visibleTiles(),
+					places = near.flatMap( t => t.places ).filter(shown)
+		drawFog(near, places)
+		taken.length = 0
+		drawLand(near, ratio)
 
 		ctx.setTransform(1, 0, 0, 1, 0, 0)
 		ctx.clearRect(0, 0, canvas.width, canvas.height)
@@ -112,69 +102,66 @@ export default function(canvas, {onmove, onpick}) {
 		drawPlaces(places)
 	}
 	// opaque where the map can be seen
-	function drawFog(places) {
-		const s = scale() / FOG,
-					reach = REACH * s
+	function drawFog(near, places) {
+		const reach = REACH * scale() / FOG
 		fogCtx.setTransform(1, 0, 0, 1, 0, 0)
 		fogCtx.clearRect(0, 0, fog.width, fog.height)
-		for (const {at, size} of places) if (size < REACH) {
+		for (const {at} of places) {
 			const [x, y] = toScreen(at)
 			fogCtx.drawImage(halo, x / FOG - reach, y / FOG - reach, 2 * reach, 2 * reach)
 		}
 		// parks and pedestrian streets lift the fog along their whole shape
-		setView(fogCtx, 1 / FOG)
 		fogCtx.lineJoin = fogCtx.lineCap = 'round'
-		fogCtx.strokeStyle = '#0003' // many faint strokes add up to a soft edge
-		for (let edge = 130; edge > 0; edge -= 10) {
-			fogCtx.lineWidth = edge
-			fogCtx.stroke(shapes.walks)
-			for (const {area, size} of places) if (size >= REACH) fogCtx.stroke(area)
-		}
+		fogCtx.strokeStyle = '#0002' // many faint strokes add up to a soft edge
 		fogCtx.fillStyle = '#000'
-		for (const {area, size} of places) if (size >= REACH) fogCtx.fill(area)
+		for (const t of near) {
+			setView(fogCtx, t, 1 / FOG)
+			for (let edge = 100; edge > 0; edge -= 8) {
+				fogCtx.lineWidth = edge
+				fogCtx.stroke(t.walks)
+				if (!hidden.includes('g')) fogCtx.stroke(t.greens)
+			}
+			if (!hidden.includes('g')) fogCtx.fill(t.greens)
+		}
 	}
-	function drawLand(places, ratio) {
-		const c = landCtx
+	function drawLand(near, ratio) {
+		const c = landCtx,
+					all = (method, path) => near.forEach( t => {
+						if (!path(t)) return
+						setView(c, t, ratio)
+						c[method](path(t))
+					})
 		c.globalCompositeOperation = 'source-over'
 		c.setTransform(1, 0, 0, 1, 0, 0)
 		c.fillStyle = '#2b3a4a'
 		c.fillRect(0, 0, land.width, land.height)
-		setView(c, ratio)
 		c.lineJoin = c.lineCap = 'round'
-		for (const {area, group} of places) if (group === 'g') {
-			c.fillStyle = '#35594a'
-			c.fill(area)
-		}
+		c.fillStyle = '#35594a'
+		if (!hidden.includes('g')) all('fill', t => t.greens)
 		c.fillStyle = c.strokeStyle = '#3f7ea6'
-		c.lineWidth = 3
-		c.fill(shapes.water)
-		c.stroke(shapes.shores)
+		c.lineWidth = 4
+		all('fill', t => t.water)
+		all('stroke', t => t.streams)
 		c.strokeStyle = '#8496a8'
-		for (const w in shapes.streets) {
+		for (const w of new Set(near.flatMap( t => Object.keys(t.streets) ))) {
 			c.lineWidth = w
-			c.stroke(shapes.streets[w])
+			all('stroke', t => t.streets[w])
 		}
-		c.strokeStyle = '#d9c8a5'
+		c.strokeStyle = c.fillStyle = '#d9c8a5'
 		c.lineWidth = 9
-		c.stroke(shapes.walks)
-		c.globalAlpha = .35
-		for (const {area, group} of places) if (group !== 'g') {
-			c.fillStyle = groups[group].color
-			c.fill(area)
-		}
-		c.globalAlpha = 1
+		all('stroke', t => t.walks)
 		c.setTransform(ratio, 0, 0, ratio, 0, 0)
-		if (zoom >= 15.5) drawStreetNames(c)
+		if (zoom >= 15.5) drawStreetNames(c, near.flatMap( t => t.names ))
 		// keep only what the fog lets through
 		c.setTransform(1, 0, 0, 1, 0, 0)
 		c.globalCompositeOperation = 'destination-in'
 		c.drawImage(fog, 0, 0, land.width, land.height)
 	}
 	// one label per street, on its longest visible stretch out of the fog
-	function drawStreetNames(c) {
+	function drawStreetNames(c, names) {
 		const best = new Map,
 					clear = fogCtx.getImageData(0, 0, fog.width, fog.height).data
-		for (const n of shapes.names) {
+		for (const n of names) {
 			const [x, y] = toScreen(n.at)
 			if (x < 0 || y < 0 || x >= width || y >= height || n.length <= (best.get(n.name)?.length ?? 0)) continue
 			const col = Math.min(fog.width - 1, x / FOG | 0),
@@ -187,8 +174,17 @@ export default function(canvas, {onmove, onpick}) {
 		c.lineWidth = 3
 		c.strokeStyle = '#2b3a4a'
 		c.fillStyle = '#eef'
-		for (const {name, length, x, y, angle} of best.values()) {
-			if (c.measureText(name).width > length * scale() * 1.5) continue
+		for (const {name, length, x, y, angle} of [...best.values()].sort( (a, b) => b.length - a.length )) {
+			const size = c.measureText(name).width
+			if (size > length * scale() * 1.5) continue
+			// a slanted name is a row of small boxes
+			const boxes = Array.from({length: Math.ceil(size / 12) + 1}, (_, i) => {
+				const d = Math.min(i * 12, size) - size / 2,
+							bx = x + d * Math.cos(angle), by = y + d * Math.sin(angle)
+				return [bx - 7, by - 7, bx + 7, by + 7]
+			})
+			if (boxes.some(isTaken)) continue
+			taken.push(...boxes)
 			c.save()
 			c.translate(x, y)
 			c.rotate(angle)
@@ -200,7 +196,6 @@ export default function(canvas, {onmove, onpick}) {
 	// dots, then as many names as fit
 	function drawPlaces(places) {
 		const radius = zoom < 15 ? 2 : zoom < 17 ? 3.5 : 5,
-					boxes = [],
 					visible = places.map( place => ({place, xy: toScreen(place.at)}) )
 						.filter( ({xy: [x, y]}) => x > -20 && y > -20 && x < width + 20 && y < height + 20 )
 		for (const {place, xy: [x, y]} of visible) {
@@ -211,29 +206,33 @@ export default function(canvas, {onmove, onpick}) {
 			ctx.lineWidth = place === picked ? 2 : 1
 			ctx.strokeStyle = place === picked ? '#fff' : '#161f27'
 			ctx.stroke()
-			boxes.push([x - radius, y - radius, x + radius, y + radius])
 		}
 		if (zoom < 15.5) return
+		const dots = visible.map( ({xy: [x, y]}) => [x - radius, y - radius, x + radius, y + radius] )
 		ctx.font = `12px ${ font }`
 		ctx.textAlign = 'center'
 		ctx.textBaseline = 'top'
 		ctx.lineWidth = 3
 		ctx.strokeStyle = '#161f27'
-		visible.sort( (a, b) => (b.place === picked) - (a.place === picked) || b.place.size - a.place.size )
-		for (const {place, xy: [x, y]} of visible) if (place.tags.name) {
-			const half = ctx.measureText(place.tags.name).width / 2 + 2,
-						top = y + radius + 2,
-						box = [x - half, top, x + half, top + 14]
-			if (boxes.some( b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1] )) continue
-			boxes.push(box)
-			ctx.strokeText(place.tags.name, x, top)
+		visible.sort( (a, b) => (b.place === picked) - (a.place === picked) || a.place.rank - b.place.rank )
+		for (const {place, xy: [x, y]} of visible) if (place.name) {
+			const half = ctx.measureText(place.name).width / 2 + 2,
+						// below the dot, else above
+						top = [y + radius + 2, y - radius - 16].find( t => {
+							const box = [x - half, t, x + half, t + 14]
+							return place === picked || !isTaken(box) && !dots.some( d => overlap(d, box) )
+						})
+			if (top === undefined) continue
+			taken.push([x - half, top, x + half, top + 14])
+			ctx.strokeText(place.name, x, top)
 			ctx.fillStyle = groups[place.group].color
-			ctx.fillText(place.tags.name, x, top)
+			ctx.fillText(place.name, x, top)
 		}
 	}
-	function setView(c, ratio) {
+	// shapes are kept relative to the corner of their tile: canvas paths have few decimals
+	function setView(c, {corner}, ratio) {
 		const s = scale() * ratio,
-					[x, y] = toScreen([0, 0])
+					[x, y] = toScreen(corner)
 		c.setTransform(s, 0, 0, s, x * ratio, y * ratio)
 	}
 
@@ -249,6 +248,7 @@ export default function(canvas, {onmove, onpick}) {
 		center = [center[0] + (x - width / 2) * k, center[1] + (y - height / 2) * k]
 	}
 	function moved() {
+		load()
 		redraw()
 		onmove()
 	}
@@ -285,7 +285,7 @@ export default function(canvas, {onmove, onpick}) {
 	function pick(x, y) {
 		let best = 22 // finger size
 		picked = null
-		for (const place of shapes.places) if (shown(place)) {
+		for (const place of visibleTiles().flatMap( t => t.places )) if (shown(place)) {
 			const [px, py] = toScreen(place.at),
 						gap = Math.hypot(px - x, py - y)
 			if (gap < best) [best, picked] = [gap, place]
@@ -297,19 +297,13 @@ export default function(canvas, {onmove, onpick}) {
 	new ResizeObserver( () => {
 		width = canvas.clientWidth
 		height = canvas.clientHeight
+		load()
 		draw() // right away: a resized canvas is blank
 	}).observe(canvas)
 	width = canvas.clientWidth
 	height = canvas.clientHeight
 
 	return {
-		add(list) {
-			for (const el of list) elements.set(el.type + el.id, el)
-			picked = null
-			rebuild()
-			redraw()
-			onpick(null)
-		},
 		zoomBy(change) {
 			zoomAt(change)
 			moved()
@@ -317,60 +311,53 @@ export default function(canvas, {onmove, onpick}) {
 		get view() { return {...toLL(center), zoom} },
 		set view(v) {
 			center = toXY(v)
-			zoom = clamp(v.zoom ?? zoom, ...zooms)
+			zoom = clamp(v.zoom, ...zooms)
+			load()
 			redraw()
 		},
 		set hidden(ids) {
 			hidden = ids
 			if (picked && !shown(picked)) onpick(picked = null)
 			redraw()
-		},
-		// [south, west, north, east] of what is on screen, no more than `most` map units across
-		box(grow=1, most=1500) {
-			const [w, h] = [width, height].map( v => Math.min(v / scale(), most) * grow / 2 ),
-						sw = toLL([center[0] - w, center[1] + h]),
-						ne = toLL([center[0] + w, center[1] - h])
-			return [sw.lat, sw.lon, ne.lat, ne.lon].map( v => +v.toFixed(5) )
 		}
 	}
 }
 
-const emptyShapes = () => ({streets: {}, walks: new Path2D, water: new Path2D, shores: new Path2D, names: [], places: []}),
-			clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
-			min = list => list.reduce( (a, b) => Math.min(a, b), Infinity ),
-			same = (a, b) => Math.abs(a[0] - b[0]) < .001 && Math.abs(a[1] - b[1]) < .001,
-			isClosed = line => line.length > 3 && same(line[0], line.at(-1))
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
+			overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
-function trace(path, line) {
-	line.forEach( ([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y) )
-}
-// points outside the requested box come as null: split the line there
-function cut(points=[]) {
-	const lines = [[]]
-	for (const p of points) p ? lines.at(-1).push(p) : lines.at(-1).length && lines.push([])
-	return lines.filter( l => l.length > 1 )
-}
-// the outline of a large park or lake comes in pieces, in any order and direction
-function joinLines(pieces) {
-	const done = []
-	pieces = [...pieces]
-	while (pieces.length) {
-		let line = pieces.pop()
-		for (let i = 0; i < pieces.length && !isClosed(line);) {
-			const next = pieces[i],
-						joined = same(line.at(-1), next[0]) ? [...line, ...next.slice(1)]
-							: same(line.at(-1), next.at(-1)) ? [...line, ...next.toReversed().slice(1)]
-							: same(line[0], next.at(-1)) ? [...next, ...line.slice(1)]
-							: same(line[0], next[0]) ? [...next.toReversed(), ...line.slice(1)]
-							: null
-			if (!joined) { ++i; continue }
-			line = joined
-			pieces.splice(i, 1)
-			i = 0
-		}
-		done.push(line)
+// tile layers => what to draw
+function getShapes(layers, x, y) {
+	const corner = [x * TILE, y * TILE],
+				shapes = {corner, streets: {}, walks: new Path2D, greens: new Path2D, water: new Path2D, streams: new Path2D, names: [], places: []},
+				trace = (path, lines) => {
+					for (const line of lines) line.forEach( ([x, y], i) => i ? path.lineTo(x * TILE, y * TILE) : path.moveTo(x * TILE, y * TILE) )
+				},
+				onMap = ([x, y]) => [corner[0] + x * TILE, corner[1] + y * TILE]
+
+	for (const {tags, lines} of layers.landcover ?? []) if (isGreen(tags)) trace(shapes.greens, lines)
+	for (const {tags, lines} of layers.water ?? []) if (isWater(tags)) trace(shapes.water, lines)
+	for (const {tags, lines} of layers.waterway ?? []) if (isWater(tags)) trace(shapes.streams, lines)
+	for (const {tags, type, lines} of layers.transportation ?? []) {
+		const width = widthOf(tags)
+		if (!width) continue
+		if (isWalk(tags)) trace(shapes.walks, lines)
+		else if (type === 2) trace(shapes.streets[width] ??= new Path2D, lines)
 	}
-	return done
+	for (const {tags, lines} of layers.transportation_name ?? []) if (tags.name && widthOf(tags)) for (const line of lines) {
+		line.forEach( (b, i) => {
+			const a = line[i-1] ?? b,
+						dx = b[0] - a[0], dy = b[1] - a[1],
+						length = Math.hypot(dx, dy) * TILE
+			if (length > 40) shapes.names.push({name: tags.name, length, at: onMap([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), angle: Math.atan(dy / (dx || 1e-9))})
+		})
+	}
+	for (const {tags, lines: [[at]]} of layers.poi ?? []) {
+		const group = groupOf(tags)
+		// tiles overlap a little: a place belongs to one
+		if (group && at.every( v => v >= 0 && v < 1 )) shapes.places.push({group, kind: tags.subclass, name: tags.name, rank: tags.rank, at: onMap(at), ...toLL(onMap(at))})
+	}
+	return shapes
 }
 function setSize(canvas, width, height) {
 	width = Math.max(1, Math.round(width))
@@ -382,8 +369,8 @@ function makeHalo() {
 	const el = document.createElement('canvas'), c = el.getContext('2d')
 	el.width = el.height = 64
 	const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
-	g.addColorStop(0, '#000f')
-	g.addColorStop(.45, '#000d')
+	g.addColorStop(0, '#000a') // alone, a place only thins the fog: neighbours add up
+	g.addColorStop(.4, '#0007')
 	g.addColorStop(1, '#0000')
 	c.fillStyle = g
 	c.fillRect(0, 0, 64, 64)
