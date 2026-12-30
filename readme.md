@@ -29,7 +29,6 @@ Use the **GitHub** app for personal edits and tweaks.
 - Released project versions are linked from the home page and are listed in the Atom feed.
 - Draft projects in `docs/` have a `-` prefix. Drafts can be renamed; a name is fixed once it appears on the home page and Atom feed.
 - Shared utils, libs and code have the `_` prefix.
-- `docs/_env/` has a Google Maps key, restricted to schem.ist.
 - `feed.atom` is generated from the home page list by `node makefeed.js`. It rebuilds itself on `main` (GitHub workflow `feed`) whenever the home page changes. Drafts are never in the feed.
 - Serverless. State is saved in the URL by `docs/_src/hash-data.js` (CompressionStream API, via `shorter-string2`).
 

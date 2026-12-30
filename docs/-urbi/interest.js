@@ -57,11 +57,19 @@ export const groups = {
 		library: 'library // bibliothèque',
 		monument: 'monument // monument',
 		castle: 'castle // château',
-		ruins: 'ruins // ruines'
+		ruins: 'ruins // ruines',
+		// places of worship, by religion
+		christian: 'church // église',
+		jewish: 'synagogue // synagogue',
+		muslim: 'mosque // mosquée',
+		buddhist: 'Buddhist temple // temple bouddhiste',
+		hindu: 'Hindu temple // temple hindou',
+		sikh: 'gurdwara // gurdwara'
 	}},
 	g: { color: '#7fd18b', kinds: { // green
 		park: 'park or square // parc ou place',
-		garden: 'garden // jardin'
+		garden: 'garden // jardin',
+		playground: 'playground // aire de jeux'
 	}}
 }
 
@@ -72,7 +80,7 @@ const greens = ['park', 'garden', 'recreation_ground', 'wood', 'forest', 'beach'
 			widths = { primary: 9, secondary: 8, tertiary: 7, minor: 5, busway: 5 },
 			paths = { pedestrian: 9, footway: 1.5, path: 1.5, cycleway: 1.5, steps: 2 },
 			// no need for a name to be worth a look
-			nameless = ['artwork', 'viewpoint', 'monument']
+			nameless = ['artwork', 'viewpoint', 'monument', 'playground']
 
 export function groupOf({subclass, name}) {
 	if (name || nameless.includes(subclass)) for (const id in groups) if (Object.hasOwn(groups[id].kinds, subclass)) return id
