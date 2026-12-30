@@ -5,16 +5,22 @@
 	<meta charset=utf-8>
 	<meta name=viewport content="width=device-width, initial-scale=1.0">
 	<link rel=icon type=image/svg+xml href=/favicon.svg>
-	<meta name=description content="[insert description: english / français]">
+	<meta name=description content="A city map for strollers: what is not worth the walk stays in the fog / Une carte de la ville pour flâner : ce qui ne vaut pas le détour reste dans le brouillard">
 	<link rel="stylesheet" href="../_src/main.css">
 	<style>
-		@import "../_lib/ol.css";
-		html, body, #mapdiv {
-        margin: 0;
-        height: 80%;
-        width: 100%;
-        font-family: sans-serif;
-      }
+		form { display: flex; gap: .5em; }
+		form input { flex: 1; min-width: 0; }
+		form input, form button { margin: 0; }
+		#frame { position: relative; margin: .5em 0; }
+		#map { display: block; height: 62vh; min-height: 300px; touch-action: none; background: #161f27; border-radius: 6px; cursor: grab; }
+		#frame button { position: absolute; margin: 0; background: #324759; }
+		#more, #less { right: .5em; width: 2.75em; height: 2.75em; padding: 0; }
+		#more { top: .5em; }
+		#less { top: 3.75em; }
+		#groups { display: flex; flex-wrap: wrap; gap: .25em 1.25em; }
+		#groups label { white-space: nowrap; }
+		#groups i { display: inline-block; width: .8em; height: .8em; border-radius: 50%; }
+		[hidden] { display: none !important; }
 	</style>
 	<script type=module src="../_src/data-lang.js"></script>
 </head>
@@ -23,104 +29,153 @@
 
 <div style="display: flex; justify-content: space-between;">
 	<h2><a data-lang="this.href=`/#${this.lang}`"><i><svg><use href="/icon.svg#dice"></use></svg></i></a> schem.ist</h2>
-	<h2><a data-lang="this.href=`/#${this.lang}`"><i style="content: url('/icon.svg#dice');"></i></a> schem.ist</h2>
-	<h2><a data-lang="this.href=`/#${this.lang}`" style='content: url("/icon.svg#dice") "schem.ist";'></a></h2>
+	<h2>urbi</h2>
 	<data-lang>en fr</data-lang>
 </div>
 <hr>
 
-<h3 data-lang>root of a function // zéro d'une fonction</h3>
-<pre><textarea id=exp rows=1 autofocus>cos(x)</textarea></pre>
+<form id=search>
+	<input id=where type=search enterkeyhint=search required data-lang="this.placeholder = this.ariaLabel = this.lang === 'fr' ? 'où ?' : 'where?'">
+	<button data-lang>go // aller</button>
+	<button id=here type=button data-lang>near me // près de moi</button>
+</form>
 
-<pre>x = <span id=root>0</span></pre>
-<div id=mapdiv></div>
+<div id=frame>
+	<canvas id=map></canvas>
+	<button id=more data-lang="this.ariaLabel = this.lang === 'fr' ? 'agrandir' : 'zoom in'"><b>+</b></button>
+	<button id=less data-lang="this.ariaLabel = this.lang === 'fr' ? 'réduire' : 'zoom out'"><b>−</b></button>
+</div>
+
+<div id=groups>
+	<label><input type=checkbox value=f checked> <i></i> <span data-lang>food and drink // manger et boire</span></label>
+	<label><input type=checkbox value=s checked> <i></i> <span data-lang>shops to browse // boutiques</span></label>
+	<label><input type=checkbox value=c checked> <i></i> <span data-lang>culture and sights // culture et curiosités</span></label>
+	<label><input type=checkbox value=g checked> <i></i> <span data-lang>parks and playgrounds // parcs et aires de jeux</span></label>
+</div>
+
+<div id=status role=status>
+	<p data-is=loading hidden data-lang>Exploring… // Exploration…</p>
+	<p data-is=failed hidden data-lang>The map service is out of reach. Move the map to try again. // Le service de carte est inaccessible. Déplacez la carte pour réessayer.</p>
+	<p data-is=unsearched hidden data-lang>The search service is out of reach. Try again later. // Le service de recherche est inaccessible. Réessayez plus tard.</p>
+	<p data-is=unknown hidden data-lang>No such place found. // Aucun lieu trouvé.</p>
+	<p data-is=nowhere hidden data-lang>Your location is not available. // Votre position n'est pas disponible.</p>
+</div>
+
+<p id=place hidden><b></b> <span></span> <a target=_blank rel="noopener noreferrer" data-lang>on OpenStreetMap // sur OpenStreetMap</a></p>
+
+<p data-lang>
+	<span lang=en>
+		Only what a casual stroller may enjoy is on this map. Offices, warehouses and highways are not hidden: they do not exist.
+		Tap a dot for details. Map: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
+	</span>
+	<span lang=fr>
+		Cette carte ne montre que ce qui peut plaire en flânant. Bureaux, entrepôts et autoroutes ne sont pas cachés : ils n'existent pas.
+		Touchez un point pour les détails. Carte : <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, données d'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
+	</span>
+</p>
+
 <script type=module>
 import hashData from '../_src/hash-data.js'
-import {$} from '/_npm/@hugov/inhtml.js' //$ = ids => document.getElementById(ids[0])
-//import './urbi.js'
+import {$} from '/_npm/@hugov/inhtml.js'
+import {groups} from './interest.js'
+import makeMap from './map.js'
 
-const mapE = $`#mapdiv`,
-			layer1 = new TileLayer({ source: new Stamen({ layer: 'watercolor' }) }),
-			// terrain, terrain-background, terrain-labels
-			// watercolor,
-			// toner, toner-labels, toner-light
-			layer2 = new TileLayer({ source: new OSM() }),
-			lonlat = [-73.612, 45.535],
-			coord = fromLonLat(lonlat)
-console.log('layer1', layer1)
-console.log('layer2', layer2)
+const start = '45.53500,-73.61200,16', // Little Italy, Montreal
+			boxes = [...document.querySelectorAll('#groups input')],
+			map = makeMap($`#map`, {onmove, onpick, onload})
 
-const map = new Map({
-  target: 'mapdiv',
-  layers: [
-		layer1,
-		layer2
-		//new ImageLayer({opacity:0.7})
-  ],
-  view: new View({
-    center: fromLonLat(lonlat),
-    zoom: 15,
-  }),
-})
-console.log('map', map)
-////////////https://openlayers.org/en/latest/examples/layer-spy.html
-let radius = 175
+let timer = 0, current = '', picked = null
 
-layer1.on('prerender', function (event) {
-	//console.log('prerender1')
-})
-layer1.on('postrender', function (event) {
-	//console.log('postrender1')
-})
-
-// before rendering the layer, do some clipping
-layer2.on('prerender', function (event) {
-	//console.log('prerender2')
-  const ctx = event.context,
-				pixel = map.getPixelFromCoordinate(coord)
-  ctx.save()
-	//ctx.globalAlpha = 0.5
-	ctx.globalCompositeOperation = 'difference'
-	//oui source-over destination-over lighter xor multiply screen overlay darken lighten color-dodge color-burn hard-light soft-light difference
-	//non source-in source-out source-atop destination-in destination-out destination-atop copy
-	//ctx.globalAlpha=0.5
-	//ctx.fillRect(pixel[0]-90, pixel[1]-90, pixel[0]+90, pixel[1]+90);
-
-  ctx.beginPath()
-	ctx.arc(pixel[0], pixel[1], radius, 0, 2 * Math.PI);
-	ctx.lineWidth = 5
-	ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-	ctx.stroke();
-  //ctx.clip();
-});
-
-// after rendering the layer, restore the canvas context
-layer2.on('postrender', function (event) {
-	console.log('postrender2')
-  const ctx = event.context;
-  ctx.restore();
-})
-
-//map.render()
-function filter1(ctx, rad, points) {
-	ctx.save()
-	cts.filter = `blur(${rad}px)`
-	//draw points
-	//blur the points
-	ctx.restore()
-}
-function filter2(ctx, rad, points) {
-	ctx.save()
-	ctx.fillStyle = gradient
-	for (const point of points) {
-		const gradient = ctx.createRadialGradient(point[0], point[1], 20, point[0], point[1], 200)
-		gradient.addColorStop(0, '#ffff'); //transparent === rgba(0,0,0,0) === #0000 === rgba(0 0 0 /0)
-		gradient.addColorStop(1, '#0000');
-		//draw a circle
+for (const el of boxes) {
+	el.parentElement.querySelector('i').style.background = groups[el.value].color
+	el.onchange = () => {
+		map.hidden = getHidden()
+		store()
 	}
-	ctx.restore()
+}
+$`#more`.onclick = () => map.zoomBy(1)
+$`#less`.onclick = () => map.zoomBy(-1)
+
+/* URL: latitude,longitude,zoom[,hidden groups] */
+
+function getHidden() {
+	return boxes.filter( el => !el.checked ).map( el => el.value ).join('')
+}
+const save = hashData( ({data}) => {
+	if (data === current && data) return // our own change, or only the language
+	const [lat, lon, zoom, hidden=''] = (data || start).split(','),
+				valid = Math.abs(lat) <= 85 && Math.abs(lon) <= 180 && zoom > 0
+	if (!valid) return go(start.split(','))
+	current = data
+	for (const el of boxes) el.checked = !hidden.includes(el.value)
+	map.hidden = hidden
+	go([lat, lon, zoom])
+}, null, null)
+
+function go([lat, lon, zoom]) {
+	map.view = {lat: +lat, lon: +lon, zoom: +zoom}
+}
+function store() {
+	const {lat, lon, zoom} = map.view,
+				hidden = getHidden()
+	current = [lat.toFixed(5), lon.toFixed(5), +zoom.toFixed(2), ...(hidden ? [hidden] : [])].join(',')
+	save({data: current})
+}
+function onmove() {
+	clearTimeout(timer)
+	timer = setTimeout(store, 500)
 }
 
+/* where to */
+
+function visit({lat, lon}) {
+	go([lat, lon, 16])
+	store()
+}
+// free search service, for light use: only when asked, never while typing
+$`#search`.onsubmit = async evt => {
+	evt.preventDefault()
+	say('loading')
+	try {
+		const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${ encodeURIComponent($`#where`.value) }`,
+					res = await fetch(url, {signal: AbortSignal.timeout(15000)})
+		if (!res.ok) throw Error(`search ${ res.status }`)
+		const [spot] = await res.json()
+		say(spot ? '' : 'unknown')
+		if (spot) visit(spot)
+	} catch (e) {
+		console.warn(e)
+		say('unsearched')
+	}
+}
+$`#here`.onclick = () => {
+	const fail = () => say('nowhere')
+	if (!navigator.geolocation) return fail()
+	navigator.geolocation.getCurrentPosition( ({coords}) => visit({lat: coords.latitude, lon: coords.longitude}), fail, {timeout: 15000} )
+}
+
+/* messages */
+
+function say(what) {
+	for (const el of document.querySelectorAll('#status p')) el.hidden = el.dataset.is !== what
+}
+function onload(pending, failed) {
+	say(pending ? 'loading' : failed ? 'failed' : '')
+}
+function onpick(place) {
+	picked = place
+	const el = $`#place`
+	el.hidden = !place
+	if (!place) return
+	const {group, kind, name, lat, lon} = place,
+				[en, fr] = groups[group].kinds[kind].split(' // '),
+				label = document.documentElement.lang === 'fr' ? fr : en
+	el.children[0].textContent = name ?? label
+	el.children[1].textContent = name ? `· ${ label } ·` : '·'
+	el.children[2].href = `https://www.openstreetmap.org/?mlat=${ lat }&mlon=${ lon }#map=19/${ lat }/${ lon }`
+}
+addEventListener('lang', () => onpick(picked))
 </script>
 
 </body>
+</html>
