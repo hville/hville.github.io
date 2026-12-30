@@ -14,7 +14,7 @@ A 4.8★ spot tries to please everyone. A 3.9★ spot where someone leaves 1 sta
 
 ## status (2026-12-30)
 
-- **Data pipeline: private.** The purchased data, gold set, LLM classification and scoring live in the private repo `hville/schemist-data` (folder `resto/`, with its own readme). See *how the data is made*. Its only output here is `docs/-resto/gems.json`.
+- **Data pipeline: private.** The purchased data, gold set, LLM classification and scoring live in the private repo [`hville/schemist-data`](https://github.com/hville/schemist-data), folder `resto/`. **Pick up the data work** in its [`resto/readme.md`](https://github.com/hville/schemist-data/blob/main/resto/readme.md), section *status & handoff* (next: label the gold set, then the pilot). See *how the data is made*. Its only output here is `docs/-resto/gems.json`.
 - **Next step here: Step 6, build `docs/-resto/index.html`** once `gems.json` exists: simple, funny, trilingual **EN/FR/ES** mobile-first list (sorted by distance from user location or rating) + optional minimal inline SVG neighborhood plot, taste picker (`price` defaulted to 👎 *minus*), *your rating*, "Surprise me" dice button, and `hash-data.js` shareable URL state.
 
 ## goals

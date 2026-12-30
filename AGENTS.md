@@ -18,7 +18,7 @@ The owner may perform edits from a phone with limited screen size. Explain chang
 - **No secrets.** Don't add keys or tokens. Don't edit `docs/_env/`.
 - **No new dependency without asking** in the PR description first.
 - **One script language: JavaScript.** Pages use plain ES modules; offline scripts (checks, generators) are Node ES modules run with `node`, like `makefeed.js` and `check.js`. No Python or other script languages in this repo (the private data repo below may use any).
-- **Nothing raw or bulky in this repo.** It is public, and everything in `docs/` is published live on GitHub Pages. Purchased or raw datasets and their preprocessing live in the private repo `hville/schemist-data` (one folder per app, e.g. `resto/`). Commit here only the compact, privacy-clean static files a page actually serves, inside `docs/<app>/`.
+- **Nothing raw or bulky in this repo.** It is public, and everything in `docs/` is published live on GitHub Pages. Purchased or raw datasets and their preprocessing live in the private repo [`hville/schemist-data`](https://github.com/hville/schemist-data) (one folder per app, e.g. `resto/`, whose `readme.md` has that side's status and next steps). To work on both, have it next to this repo (`../schemist-data`): a cloud session must have it attached, since it is private. Commit here only the compact, privacy-clean static files a page actually serves, inside `docs/<app>/`.
 
 ## Layout
 
