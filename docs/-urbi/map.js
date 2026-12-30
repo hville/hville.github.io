@@ -212,6 +212,7 @@ export default function(canvas, {onmove, onpick, onload}) {
 		ctx.font = `12px ${ font }`
 		ctx.textAlign = 'center'
 		ctx.textBaseline = 'top'
+		ctx.lineJoin = 'round' // no spikes on the outline of an M
 		ctx.lineWidth = 3
 		ctx.strokeStyle = '#161f27'
 		visible.sort( (a, b) => (b.place === picked) - (a.place === picked) || a.place.rank - b.place.rank )
