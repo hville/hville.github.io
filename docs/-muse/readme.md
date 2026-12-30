@@ -71,7 +71,6 @@ A melody read like an image: the same ideas, under other names.
 * Handle multiple tracks or channels (processed independently)
 * Handle non-tempered scales
 * Polyphonic melody extraction from a sample to a multi-track MIDI
-* Separate converter app between notations (see [notation.md](notation.md))
 
 ## Method
 
@@ -250,6 +249,6 @@ Keep the first version simple. Ideas for later wait until we learn from v1 (`mus
 ## files
 
 * `index.html`: the page, the picture and the sound
-* `notation.js`: muse text <=> notes, see [notation.md](notation.md)
+* `../_src/notation/muse.js`, `tune.js`: muse text <=> notes, see [notation.md](notation.md). Shared with [notation](../-notation/readme.md)
 * `convert.js`: notes => contours => new notes, with the scale, rhythm and dithering
-* `midi.js`: reads and writes MIDI files
+* `../_src/notation/midi.js`: reads and writes MIDI files

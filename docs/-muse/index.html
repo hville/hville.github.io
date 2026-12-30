@@ -131,9 +131,10 @@
 
 <script type=module>
 import hashData from '../_src/hash-data.js'
-import {parse, toText, parseScale, parseKey, SHARP, FLAT} from './notation.js'
+import {parse, toText, parseScale} from '../_src/notation/muse.js'
+import {parseKey, SHARP, FLAT} from '../_src/notation/tune.js'
 import {contours, convert} from './convert.js'
-import {readMidi, writeMidi} from './midi.js'
+import {readMidi, writeMidi} from '../_src/notation/midi.js'
 
 const H = document.documentElement,
 			$ = id => document.getElementById(id),

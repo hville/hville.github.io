@@ -1,11 +1,11 @@
 # muse notation
 
-Decided and built in December 2026: `notation.js` reads and writes it.
+Decided and built in December 2026: `docs/_src/notation/muse.js` reads and writes it.
 
 ## Principles
 
 - Phone first. On a small screen, short and easy to type wins over compatibility with other software.
-- The syntax is ABC (abcnotation.com, standard 2.1) because it is terse, widespread and easy to learn. muse departs from it wherever brevity wins (see Departures from ABC). The main departure is the group `[de]`, which shares a beat, as in Tidal and Strudel. Reading and writing strict ABC is the converter app's job, not muse's.
+- The syntax is ABC (abcnotation.com, standard 2.1) because it is terse, widespread and easy to learn. muse departs from it wherever brevity wins (see Departures from ABC). The main departure is the group `[de]`, which shares a beat, as in Tidal and Strudel. Reading and writing strict ABC is the job of the [notation](../-notation/readme.md) page, not muse's.
 - The text is saved exactly as typed (spacing, line breaks, comments).
 
 ## Examples
@@ -140,7 +140,6 @@ Writing repeats (`|: :|`) needs repeat detection: later.
   ```
 
   Edit the rhythm there. muse merges it back note by note, in written order, and reports a count mismatch. Pitches can't change (departure 2).
-- Converter app, a separate draft. The hub is muse's note list (pitch, length, intensity); each format is a reader and a writer: muse text, standard ABC (adds `X:` and `L:`, and `=` where ABC would carry an accidental), MIDI (from muse), MML, the old muse notation. Test: writing then reading gives the same notes. Sheet music would need abcjs, a new dependency: ask first.
 - Crescendo and diminuendo (`!<(!` … `!<)!`) as intensity ramps.
 - Microtones (ABC `^/`) for non-tempered scales.
 

@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang=en>
+<head>
+	<title data-lang>music notations // notations musicales</title>
+	<meta charset=utf-8>
+	<meta name=viewport content="width=device-width, initial-scale=1.0">
+	<link rel=icon type=image/svg+xml href=/favicon.svg>
+	<meta name=description content="A melody typed in ABC, translated live into other text notations, with their size / Une mélodie tapée en ABC, traduite en direct dans d'autres notations en texte, avec leur taille">
+	<link rel="stylesheet" href="../_src/main.css">
+	<script type=module src="../_src/data-lang.js"></script>
+	<style>
+		textarea { field-sizing: content; min-height: 4lh; max-height: 24lh; }
+		h3 { display: flex; flex-wrap: wrap; gap: 0 .6em; align-items: center; }
+		h3 output { font-size: 70%; font-weight: normal; }
+		h3 button { font-size: 60%; font-weight: normal; margin: 0 0 0 auto; padding: .3em .8em; }
+		pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+		.note { color: var(--text-muted); font-size: 85%; margin: .3em 0; }
+		.note:empty { display: none; }
+		#err { color: var(--code); white-space: pre-line; }
+		#examples li { margin: .5em 0; }
+	</style>
+</head>
+
+<body>
+
+<div style="display: flex; justify-content: space-between;">
+	<h2><a data-lang="this.href=`/#${this.lang}`"><i><svg><use href="/icon.svg#dice"></use></svg></i></a> schem.ist</h2>
+	<h2 data-lang>music notations // notations musicales</h2>
+	<data-lang>en fr</data-lang>
+</div>
+<hr>
+
+<p data-lang>
+	<span lang=en>
+		Type or paste a melody in one of the two boxes: the other box and all the notations below follow. Each title shows the number of characters, compared with ABC.
+	</span>
+	<span lang=fr>
+		Tapez ou collez une mélodie dans une des deux boîtes : l'autre boîte et toutes les notations plus bas suivent. Chaque titre donne le nombre de caractères, comparé à l'ABC.
+	</span>
+</p>
+
+<details>
+	<summary data-lang>examples and free music // exemples et musique libre</summary>
+	<ul id=examples></ul>
+	<div data-lang>
+		<div lang=en>
+			<p>More tunes, free to browse. Open one, copy its ABC text and paste it in the ABC box. Each site and tune has its own terms.</p>
+			<ul>
+				<li><a href="https://abcnotation.com/search">abcnotation.com</a>: search hundreds of thousands of tunes
+				<li><a href="https://thesession.org/tunes">The Session</a>: Irish traditional music
+				<li><a href="https://abc.sourceforge.net/NMD/">Nottingham Music Database</a>: about 1,000 British and American folk tunes
+				<li><a href="https://trillian.mit.edu/~jc/music/book/ONeills/">O'Neill's Music of Ireland</a>: a classic collection
+			</ul>
+		</div>
+		<div lang=fr>
+			<p>D'autres airs, en accès libre. Ouvrez-en un, copiez son texte ABC et collez-le dans la boîte ABC. Chaque site et chaque air a ses propres conditions.</p>
+			<ul>
+				<li><a href="https://abcnotation.com/search">abcnotation.com</a> : recherche parmi des centaines de milliers d'airs
+				<li><a href="https://thesession.org/tunes">The Session</a> : musique traditionnelle irlandaise
+				<li><a href="https://abc.sourceforge.net/NMD/">Nottingham Music Database</a> : environ 1 000 airs traditionnels britanniques et américains
+				<li><a href="https://trillian.mit.edu/~jc/music/book/ONeills/">O'Neill's Music of Ireland</a> : un recueil classique
+			</ul>
+		</div>
+	</div>
+</details>
+
+<h3><a id=abcLink>ABC</a> <output id=abcSize></output></h3>
+<pre><textarea id=abc rows=4 spellcheck=false autocapitalize=off autocomplete=off></textarea></pre>
+
+<h3>muse <output id=museSize></output></h3>
+<pre><textarea id=muse rows=4 spellcheck=false autocapitalize=off autocomplete=off></textarea></pre>
+<p><a id=open data-lang>open in muse, to play it and change it // ouvrir dans muse, pour l'écouter et la transformer</a></p>
+<p id=err></p>
+
+<div id=others></div>
+
+<h3>MIDI <output id=midiSize></output></h3>
+<p><a id=dl download=notation.mid data-lang>download as a MIDI file // télécharger en fichier MIDI</a></p>
+
+<hr>
+<p class=note data-lang>
+	<span lang=en>
+		Characters: of the shortest text this page can write, without the title, the comments and the spaces that can be left out. The same rule applies to the two boxes, whatever is typed in them. MIDI is in bytes.
+	</span>
+	<span lang=fr>
+		Caractères : du texte le plus court que cette page sait écrire, sans le titre, les commentaires et les espaces facultatives. La même règle vaut pour les deux boîtes, quoi qu'on y tape. Le MIDI est en octets.
+	</span>
+</p>
+
+<script type=module>
+import hashData from '../_src/hash-data.js'
+import {encode} from '/_npm/@hugov/shorter-string2.js'
+import {LOSS, compact, has, quarters} from '../_src/notation/tune.js'
+import * as abc from '../_src/notation/abc.js'
+import * as muse from '../_src/notation/muse.js'
+import * as names from '../_src/notation/names.js'
+import * as lilypond from '../_src/notation/lilypond.js'
+import * as strudel from '../_src/notation/strudel.js'
+import * as mml from '../_src/notation/mml.js'
+import * as rtttl from '../_src/notation/rtttl.js'
+import {writeMidi} from '../_src/notation/midi.js'
+import EXAMPLES from './examples.js'
+
+const H = document.documentElement,
+			$ = id => document.getElementById(id),
+			tr = (en, fr) => H.lang === 'fr' ? fr : en,
+			BOX = {abc: $('abc'), muse: $('muse')},
+			READ = {abc: abc.parse, muse: muse.parse}
+
+const OTHERS = [ // [name, link, writer, what it is for, in French]
+				[['Note names', 'Noms des notes'], ['https://en.wikipedia.org/wiki/Scientific_pitch_notation', 'https://fr.wikipedia.org/wiki/Désignation_des_notes_de_musique_suivant_la_langue'], names, 'to learn', 'pour apprendre'],
+				[['LilyPond'], ['https://lilypond.org'], lilypond, 'engraved scores', 'partitions gravées'],
+				[['Strudel'], ['https://strudel.cc'], strudel, 'live coding', 'musique codée en direct'],
+				[['MML'], ['https://en.wikipedia.org/wiki/Music_Macro_Language'], mml, 'game music, in the MCK dialect. Others write loops differently', 'musique de jeux, dans le dialecte MCK. D\'autres écrivent les boucles autrement'],
+				[['RTTTL'], ['https://en.wikipedia.org/wiki/Ring_Tone_Text_Transfer_Language'], rtttl, 'ringtones and buzzers', 'sonneries et avertisseurs']
+			],
+			LOST = {
+				[LOSS.chords]: ['chords, except the top note', 'accords, sauf la note du haut'],
+				[LOSS.names]: ['chord names and text', 'noms d\'accords et textes'],
+				[LOSS.grace]: ['grace notes', 'petites notes'],
+				[LOSS.marks]: ['ornaments, slurs and other marks', 'ornements, liaisons et autres signes'],
+				[LOSS.jumps]: ['jumps such as D.C.', 'renvois comme D.C.'],
+				[LOSS.lyrics]: ['lines of lyrics', 'lignes de paroles'],
+				[LOSS.voices]: ['other voices', 'autres voix'],
+				[LOSS.tunes]: ['other tunes', 'autres airs'],
+				[LOSS.tempos]: ['tempo changes', 'changements de tempo'],
+				[LOSS.fields]: ['title and other information', 'titre et autres informations']
+			},
+			MISSING = {
+				lengths: ['lengths', 'durées'],
+				loudness: ['loudness', 'intensité'],
+				tempo: ['tempo', 'tempo'],
+				key: ['key', 'armure'],
+				repeats: ['repeats', 'reprises'],
+				endings: ['different endings', 'fins différentes']
+			},
+			IN_FULL = ['repeats', 'endings'] // not lost, but played out
+
+/*
+	PAGE
+*/
+let from = 'abc', midiUrl // from: the box typed in last
+
+function update() {
+	const text = BOX[from].value, tune = READ[from](text), other = from === 'abc' ? 'muse' : 'abc',
+				empty = !tune.notes.length,
+				written = empty ? {abc: '', muse: ''} : {abc: abc.write(tune), muse: muse.write(tune)},
+				base = compact(written.abc).length,
+				size = (n, unit = '') => empty ? '' : `${n}${unit} / ${base} = ${Math.round(100 * n / base)}%`,
+				list = keys => keys.join(' · ')
+	BOX[other].value = written[other]
+	$('abcSize').textContent = empty ? '' : base
+	$('museSize').textContent = size(compact(written.muse).length)
+	$('err').textContent = [
+		tune.bad.length && tr('Not understood: ', 'Incompris : ') + tune.bad.join(' '),
+		tune.bars.length && tr('Bars with a wrong length: ', 'Mesures de mauvaise longueur : ') + tune.bars.join(', '),
+		tune.lost.size && tr('Left out: ', 'Laissé de côté : ') + list([...tune.lost].map( ([k, n]) => tr(...LOST[k]) + (n > 1 ? ` (${n})` : '') ))
+	].filter(Boolean).join('\n')
+
+	for (const [i, [, , writer]] of OTHERS.entries()) {
+		const {text, missing, rounded, up, high} = empty ? {text: '', missing: []} : writer.write(tune, H.lang)
+		$(`out${i}`).textContent = text
+		$(`size${i}`).textContent = size((writer === mml ? compact(text) : text).length)
+		const left = missing.filter( k => has[k]?.(tune) ?? true ),
+					words = full => list(left.filter( k => IN_FULL.includes(k) === full ).map( k => tr(...MISSING[k]) ))
+		$(`note${i}`).textContent = [
+			words(false) && tr('Left out: ', 'Laissé de côté : ') + words(false),
+			words(true) && tr('Written in full: ', 'Écrit en entier : ') + words(true),
+			up && tr(`Moved by octaves: ${up > 0 ? '+' : ''}${up}`, `Décalé en octaves : ${up > 0 ? '+' : ''}${up}`),
+			high && tr('Some notes are too high for most ringtone players', 'Des notes sont trop hautes pour la plupart des lecteurs de sonneries'),
+			rounded && tr('Some lengths are rounded, or end with a silence', 'Des durées sont arrondies, ou finies par un silence')
+		].filter(Boolean).join('. ')
+	}
+
+	const file = writeMidi(tune.notes.map( n => ({...n, d: n.d * tune.beat * 4}) ), quarters(tune))
+	$('midiSize').textContent = size(file.length, tr(' bytes', ' octets'))
+	URL.revokeObjectURL(midiUrl)
+	$('dl').href = midiUrl = URL.createObjectURL(new Blob([file], {type: 'audio/midi'}))
+	link(from === 'muse' ? text : written.muse)
+}
+
+let linked
+async function link(m) { // same saved state as the muse page
+	linked = m
+	const data = await encode(JSON.stringify({m}))
+	if (linked === m) $('open').href = `../-muse/index.html#${H.lang}/${data}`
+}
+
+function labels() {
+	$('abcLink').href = tr('https://en.wikipedia.org/wiki/ABC_notation', 'https://fr.wikipedia.org/wiki/Notation_ABC')
+	$('others').innerHTML = OTHERS.map( ([name, href, , en, fr], i) => `
+		<h3><a href="${tr(href[0], href[1] ?? href[0])}">${tr(name[0], name[1] ?? name[0])}</a> <output id=size${i}></output>
+			<button data-copy=${i}>${tr('copy', 'copier')}</button></h3>
+		<p class=note>${tr(en, fr)}</p>
+		<pre id=out${i}></pre>
+		<p class=note id=note${i}></p>` ).join('')
+	$('examples').innerHTML = EXAMPLES.map( ([en, fr, about, sur], i) =>
+		`<li><a href="" data-ex=${i}>${tr(en, fr)}</a> – ${tr(about, sur)}` ).join('')
+}
+labels()
+
+$('others').onclick = async evt => {
+	const button = evt.target.closest('[data-copy]')
+	if (!button) return
+	try {
+		await navigator.clipboard.writeText($(`out${button.dataset.copy}`).textContent)
+		button.textContent = '✓'
+	} catch { // no access to the clipboard: select the text instead
+		getSelection().selectAllChildren($(`out${button.dataset.copy}`))
+	}
+	setTimeout( () => button.textContent = tr('copy', 'copier'), 1000)
+}
+$('examples').onclick = evt => {
+	const i = evt.target.dataset.ex
+	if (i === undefined) return
+	evt.preventDefault()
+	BOX.abc.value = EXAMPLES[i][4]
+	changed('abc')
+}
+
+// URL: the text of the box typed in last, as typed, and which box
+let inUrl, timer
+const sent = new Set,
+			save = hashData( ({data}) => {
+				if (data === inUrl || sent.delete(data)) return inUrl = data // language change or own change
+				inUrl = data
+				let state
+				try { state = JSON.parse(data) } catch { state = {f: 'abc', t: EXAMPLES[0][4]} }
+				from = state.f === 'muse' ? 'muse' : 'abc'
+				BOX[from].value = state.t ?? ''
+				update()
+			})
+let frame
+function changed(box) {
+	from = box
+	cancelAnimationFrame(frame) // many changes at once: translate only once
+	frame = requestAnimationFrame(update)
+	clearTimeout(timer)
+	timer = setTimeout( () => {
+		const data = JSON.stringify({f: from, t: BOX[from].value})
+		if (data === inUrl) return
+		sent.add(data)
+		save({data})
+	}, 300)
+}
+for (const box in BOX) BOX[box].oninput = () => changed(box)
+
+let lang = H.lang
+addEventListener('lang', () => { // also fires when the URL changes with the same language
+	if (lang === (lang = H.lang)) return
+	labels()
+	update()
+})
+</script>
+</body>

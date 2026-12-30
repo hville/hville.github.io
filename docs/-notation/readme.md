@@ -10,7 +10,7 @@
 
 Type or paste a melody in ABC, the most common text notation online, or in the muse notation, and see it live in the other and in more common ones. Built like the [bwt](../bwt/) page, with the size of each result, to see which notation is the most compact.
 
-**Status:** requirements decided on 2026-12-30, no page yet.
+**Status:** first version built on 2026-12-30, still a draft.
 
 ## Goals
 
@@ -48,9 +48,9 @@ The same bars, *E F G, then G A G F E C* from Frère Jacques:
 | muse | `E F G2 \| [GA] [GF] E C` | muse |
 | Note names | `E4 F4 G4 …` in English, `mi3 fa3 sol3 …` in French | learning |
 | LilyPond | `e'4 f'4 g'2 g'8 a'8 g'8 f'8 e'4 c'4` | engraved scores |
-| Strudel / Tidal | `e4 f4 g4@2 [g4 a4] [g4 f4] e4 c4` | live coding |
-| MML | `o4 l4 e f g2 g8 a8 g8 f8 e c` | game music |
-| RTTTL | `d=4,o=4,b=120:e,f,2g,8g,8a,8g,8f,e,c` | ringtones, buzzers |
+| Strudel | `<e4 f4 g4@2 [g4 a4] [g4 f4] e4 c4>*4` | live coding |
+| MML | `t120 l4 o4 e f g2 g8 a8 g8 f8 e c` | game music |
+| RTTTL | `tune:d=4,o=4,b=120:e,f,2g,8g,8a,8g,8f,e,c` | ringtones, buzzers |
 | MIDI | file to download | everything else |
 
 Middle C is C4 in English and do3 in French.
@@ -64,17 +64,17 @@ A repeat typed in the tune stays a repeat wherever the notation has one. The pag
 | ABC, muse | `\|:CDEC:\|` | kept |
 | Note names | `\|: C4 D4 E4 C4 :\|` | endings kept, parts written out |
 | LilyPond | `\repeat volta 2 { c'4 d' e' c' }` | endings kept, parts written out |
-| Strudel / Tidal | `[c4 d4 e4 c4]@4!2` | written out |
+| Strudel | `[[c4 d4 e4 c4]!2]@8` | written out |
 | MML | `[c d e c]2` | written out |
 | RTTTL, MIDI | none | written out |
 
-MML has dialects, and some have no loops or write them another way. To choose and name one on the page.
+MML has dialects, and some have no loops or write them another way. This is the MCK one, used for game music.
 
 ### Character count
 
-Next to each title, as in bwt: the number of characters and the percentage of the ABC count, e.g. `33 / 39 = 85%` for Frère Jacques in muse.
+Next to each title, as in bwt: the number of characters and the percentage of the ABC count, e.g. `33 / 47 = 70%` for Frère Jacques in muse. ABC needs two lines more than muse, `X:1` and `K:C`, or other programs may refuse it.
 
-* counted on the text the page writes, the shortest it can, spaces included. MIDI counts bytes
+* counted on the text the page writes, the shortest it can, without the spaces that can be left out (ABC, muse, MML). MIDI counts bytes
 * same rule for ABC and muse: a typed box shows the count of its shortest form, so that titles, comments and chord names don't distort the comparison
 
 ## Existing music
@@ -114,6 +114,10 @@ Simplifications:
 * several tunes pasted => the first one. Several voices => the first one
 * grace notes, lyrics, chord names, decorations => left out, and listed
 
+Where the standard leaves a choice, the reader does the same as the abc2midi program: an accidental holds for all octaves until the end of the bar, and `Q:120` counts quarter notes. When writing, the accidental is repeated where programs disagree.
+
+Limits of the other notations, shown under each result: RTTTL has only octaves 4 to 7 and lengths down to 1/32, so tunes move by whole octaves and triplets are rounded.
+
 ## Shared code
 
 Every reader makes the same description of the tune, and every writer starts from it. A new format needs one reader or one writer, never one per pair.
@@ -125,16 +129,19 @@ The description is the tune as written: notes (pitch, length, intensity), bar li
 
 One folder, `docs/_src/notation/`, used by both pages:
 
-* `muse.js`, `midi.js`: moved from `-muse/`. The muse reader also returns the tune as written, and the writer accepts it, repeats included. Nothing changes on the muse page
-* `abc.js`: new, reads and writes standard ABC
-* one small file for each other notation, writing only
+* `tune.js`: the tune as written and as played, keys, bars, repeats, and what the writers share
+* `muse.js`, `abc.js`: readers and writers
+* `midi.js`: files, reader and writer
+* `names.js`, `lilypond.js`, `strudel.js`, `mml.js`, `rtttl.js`: writers only
 
-Checks:
+In this folder: `index.html` is the page, `examples.js` the built-in tunes.
 
-* ABC => muse => ABC, and back: the same notes and the same repeats
-* ABC => MIDI => notes: the same notes as played
-* each notation, with its repeats played out, has the same notes
-* the 1,034 Nottingham tunes are read without a crash, and every message is explained
+Checks done on 2026-12-30, with scratch scripts (not kept) on the 1,034 Nottingham tunes:
+
+* ABC => muse => ABC, and back: the same notes and repeats for all
+* the ABC reader against abc2midi: the same notes for all, repeats set aside, except 22 tunes with chords that could not be compared. With repeats, 31 more differ. About 10 were looked at: unclear repeat signs in the source, or ornaments that abc2midi plays
+* LilyPond compiled by LilyPond, MML played by the mml-iterator library, Strudel by its own engine: the same notes as played, for all but one tune in Strudel, where rounded lengths add up to a tiny gap at the end
+* the muse page reads and writes exactly as before
 
 ## Later
 
