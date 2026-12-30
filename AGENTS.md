@@ -15,7 +15,7 @@ The owner may perform edits from a phone with limited screen size. Explain chang
 - **Never change how an existing app encodes its URL data, never rename or move a published app folder** (one on the home page and Atom feed). Drafts can be renamed. Breaking change → new folder, as with `montecode/`, `montecode2/`, `montecode3/`.
 - **No backward compatibility for drafts** (folders starting with `-`). They were never published, so nobody depends on them. Change their URL data, notation, settings or files in place, and delete the old way: no conversion of old links, no fallback, no second version folder. The rule above starts when the app is published.
 - **Every visible string in both English and French.**
-- **No secrets.** Don't add keys or tokens. Don't edit `docs/_env/`.
+- **No secrets.** Don't add keys or tokens.
 - **No new dependency without asking** in the PR description first.
 - **One script language: JavaScript.** Pages use plain ES modules; offline scripts (checks, generators) are Node ES modules run with `node`, like `makefeed.js` and `check.js`. No Python or other script languages in this repo (the private data repo below may use any).
 - **Nothing raw or bulky in this repo.** It is public, and everything in `docs/` is published live on GitHub Pages. Purchased or raw datasets and their preprocessing live in the private repo [`hville/schemist-data`](https://github.com/hville/schemist-data) (one folder per app, e.g. `resto/`, whose `readme.md` has that side's status and next steps). To work on both, have it next to this repo (`../schemist-data`): a cloud session must have it attached, since it is private. Commit here only the compact, privacy-clean static files a page actually serves, inside `docs/<app>/`.
@@ -34,7 +34,6 @@ docs/                 served site root (GitHub Pages, CNAME schem.ist, .nojekyll
   _npm/               npm packages pre-bundled by unnode — generated, committed
   _lib/               third-party static files (water-dark2.css, imported by main.css)
   _data/              reference/scratch data, not part of any app
-  _env/               API key (see readme)
 .github/workflows/    feed.yml (see Feed below)
 .editorconfig         indentation and line endings
 package.json          npm dependencies + unnode devDependency
@@ -129,5 +128,5 @@ Rules:
 
 ## Don't touch unless asked
 
-- `docs/_env/`, draft folders, `readme.md`, `docs/_data/`.
+- Draft folders, `readme.md`, `docs/_data/`.
 - Exception for `readme.md`: when a PR completes an item of the "Future pipeline", remove that item in the same PR. Change nothing else in the readme.
