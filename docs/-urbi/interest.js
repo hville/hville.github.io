@@ -73,6 +73,17 @@ export const groups = {
 	}}
 }
 
+// The morning and evening maps go by kind of place, not by actual opening hours: the tiles have none.
+// A kind can be in both. One that is in neither, such as most shops and museums, is only on the all-day map.
+const outdoors = 'artwork attraction viewpoint monument castle ruins christian jewish muslim buddhist hindu sikh park',
+			times = {
+				m: `cafe bakery pastry coffee tea cheese deli marketplace florist garden playground ${ outdoors }`,
+				e: `bar pub biergarten restaurant ice_cream food_court theatre cinema arts_centre ${ outdoors }`
+			}
+
+// time: 'm' for morning, 'e' for evening, anything else for all day
+export const isOn = (kind, time) => !Object.hasOwn(times, time) || times[time].split(' ').includes(kind)
+
 // green areas, drawn whole
 const greens = ['park', 'garden', 'recreation_ground', 'wood', 'forest', 'beach'],
 			noWater = ['swimming_pool', 'dock'],

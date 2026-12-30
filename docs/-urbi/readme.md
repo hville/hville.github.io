@@ -18,6 +18,8 @@ A map of a city or neighbourhood for casual strollers. Places of little walking 
 * low cost first, even if it means a simpler map: free tiles from [OpenFreeMap](https://openfreemap.org), no key
 * the list of what is worth a stroll is in `interest.js`, one line per kind of place
 
+* morning and evening maps go by kind of place (cafés and bakeries, then bars and theatres), not by actual opening hours
+
 ## open actions
 
-* opening hours: a morning map and an evening map. The tiles have no opening hours, so this needs another source
+* opening hours: base the morning and evening maps on actual hours. The tiles have none, so this needs another source

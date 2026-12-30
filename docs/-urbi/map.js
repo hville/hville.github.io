@@ -1,6 +1,6 @@
 // Canvas map: streets, water and places, visible only around what is worth a stroll
 import {getTile, ZOOM} from './tiles.js'
-import {groups, groupOf, isGreen, isWater, isWalk, widthOf} from './interest.js'
+import {groups, groupOf, isOn, isGreen, isWater, isWalk, widthOf} from './interest.js'
 
 const UNIT = 256 * 2**16, // map units: pixels at zoom 16
 			TILE = UNIT / 2**ZOOM,
@@ -30,7 +30,7 @@ export default function(canvas, {onmove, onpick, onload}) {
 				taken = [], // boxes with a label, [left, top, right, bottom]
 				tiles = new Map // 'x/y' => shapes, or null while loading
 
-	let center = [0, 0], zoom = 16, hidden = '', picked = null,
+	let center = [0, 0], zoom = 16, hidden = '', time = '', picked = null,
 			width = 0, height = 0, frame = 0,
 			pending = 0, failed = false
 
@@ -40,7 +40,7 @@ export default function(canvas, {onmove, onpick, onload}) {
 					(y - center[1]) * scale() + height / 2
 				],
 				isTaken = box => taken.some( b => overlap(b, box) ),
-				shown = place => !hidden.includes(place.group),
+				shown = place => !hidden.includes(place.group) && isOn(place.kind, time),
 				redraw = () => frame ||= requestAnimationFrame(draw)
 
 	/* tiles: loaded where the map goes, the most recent ones are kept */
@@ -316,8 +316,10 @@ export default function(canvas, {onmove, onpick, onload}) {
 			load()
 			redraw()
 		},
-		set hidden(ids) {
+		// ids of hidden groups, time of day as in isOn
+		filter(ids, when) {
 			hidden = ids
+			time = when
 			if (picked && !shown(picked)) onpick(picked = null)
 			redraw()
 		}

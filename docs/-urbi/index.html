@@ -17,8 +17,10 @@
 		#more, #less { right: .5em; width: 2.75em; height: 2.75em; padding: 0; }
 		#more { top: .5em; }
 		#less { top: 3.75em; }
-		#groups { display: flex; flex-wrap: wrap; gap: .25em 1.25em; }
-		#groups label { white-space: nowrap; }
+		#groups, #times { display: flex; flex-wrap: wrap; gap: .25em 1.25em; }
+		#groups label, #times label { white-space: nowrap; }
+		#groups label:has(:disabled) { opacity: .4; }
+		#times { margin: .75em 0 0; }
 		#groups i { display: inline-block; width: .8em; height: .8em; border-radius: 50%; }
 		[hidden] { display: none !important; }
 	</style>
@@ -39,6 +41,12 @@
 	<button data-lang>go // aller</button>
 	<button id=here type=button data-lang>near me // près de moi</button>
 </form>
+
+<div id=times role=radiogroup data-lang="this.ariaLabel = this.lang === 'fr' ? 'moment de la journée' : 'time of day'">
+	<label><input type=radio name=time value="" checked> <span data-lang>all day // toute la journée</span></label>
+	<label><input type=radio name=time value=m> <span data-lang>morning // matin</span></label>
+	<label><input type=radio name=time value=e> <span data-lang>evening // soir</span></label>
+</div>
 
 <div id=frame>
 	<canvas id=map></canvas>
@@ -66,10 +74,12 @@
 <p data-lang>
 	<span lang=en>
 		Only what a casual stroller may enjoy is on this map. Offices, warehouses and highways are not hidden: they do not exist.
+		Morning and evening go by type of place, not by actual opening hours.
 		Tap a dot for details. Map: <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
 	</span>
 	<span lang=fr>
 		Cette carte ne montre que ce qui peut plaire en flânant. Bureaux, entrepôts et autoroutes ne sont pas cachés : ils n'existent pas.
+		Matin et soir suivent le type de lieu, pas les heures d'ouverture réelles.
 		Touchez un point pour les détails. Carte : <a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a>, données d'<a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.
 	</span>
 </p>
@@ -77,38 +87,49 @@
 <script type=module>
 import hashData from '../_src/hash-data.js'
 import {$} from '/_npm/@hugov/inhtml.js'
-import {groups} from './interest.js'
+import {groups, isOn} from './interest.js'
 import makeMap from './map.js'
 
 const start = '45.53500,-73.61200,16', // Little Italy, Montreal
 			boxes = [...document.querySelectorAll('#groups input')],
+			times = [...document.querySelectorAll('#times input')],
 			map = makeMap($`#map`, {onmove, onpick, onload})
 
 let timer = 0, current = '', picked = null
 
 for (const el of boxes) {
 	el.parentElement.querySelector('i').style.background = groups[el.value].color
-	el.onchange = () => {
-		map.hidden = getHidden()
-		store()
-	}
+}
+for (const el of [...boxes, ...times]) el.onchange = () => {
+	filter()
+	store()
 }
 $`#more`.onclick = () => map.zoomBy(1)
 $`#less`.onclick = () => map.zoomBy(-1)
 
-/* URL: latitude,longitude,zoom[,hidden groups] */
+/* URL: latitude,longitude,zoom[,hidden groups[,time of day]] */
 
 function getHidden() {
 	return boxes.filter( el => !el.checked ).map( el => el.value ).join('')
 }
+function getTime() {
+	return times.find( el => el.checked ).value
+}
+function filter() {
+	const time = getTime()
+	map.filter(getHidden(), time)
+	// nothing to hide or show in a group with no place at that time
+	for (const el of boxes) el.disabled = !Object.keys(groups[el.value].kinds).some( kind => isOn(kind, time) )
+}
 const save = hashData( ({data}) => {
 	if (data === current && data) return // our own change, or only the language
-	const [lat, lon, zoom, hidden=''] = (data || start).split(','),
+	const [lat, lon, zoom, hidden='', time=''] = (data || start).split(','),
 				valid = Math.abs(lat) <= 85 && Math.abs(lon) <= 180 && zoom > 0
 	if (!valid) return go(start.split(','))
 	current = data
 	for (const el of boxes) el.checked = !hidden.includes(el.value)
-	map.hidden = hidden
+	;(times.find( el => el.value === time ) ?? times[0]).checked = true
+	filter()
 	go([lat, lon, zoom])
 }, null, null)
 
@@ -117,8 +138,8 @@ function go([lat, lon, zoom]) {
 }
 function store() {
 	const {lat, lon, zoom} = map.view,
-				hidden = getHidden()
-	current = [lat.toFixed(5), lon.toFixed(5), +zoom.toFixed(2), ...(hidden ? [hidden] : [])].join(',')
+				all = [lat.toFixed(5), lon.toFixed(5), +zoom.toFixed(2), getHidden(), getTime()]
+	current = all.join(',').replace(/,+$/, '')
 	save({data: current})
 }
 function onmove() {
