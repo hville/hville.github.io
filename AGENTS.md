@@ -60,6 +60,7 @@ readme.md             owner's notes and project rules
   ```
   `data` is compressed with `@hugov/shorter-string2` (CompressionStream, deflate-raw) by default; pass custom `enc`/`dec` as 2nd/3rd arguments, or `null, null` for raw text.
 - `editable.js` — makes an element contentEditable and fires `change` on blur.
+- `notation/` — readers and writers of music notations, shared by `-muse/` and `-notation/`. Every reader makes a tune with `finish()` of `tune.js`, every writer starts from one.
 - `lang-swap.js`, `lang-event.js` — internals of the above.
 
 Copy the head and header block of an existing app (e.g. `docs/bwt/index.html`) for any new page: same `<html lang=en>`, meta tags, favicon link (`<link rel=icon type=image/svg+xml href=/favicon.svg>`), `<title data-lang>`, `<meta name=description content="english / français">` (one line, both languages: it can't switch), `main.css`, `data-lang.js`, and the header row with the home link, title and `<data-lang>en fr</data-lang>`.

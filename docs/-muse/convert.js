@@ -4,7 +4,7 @@
 	(Lanczos-2 windowed sinc): the curve leaves early, arrives late and slightly overshoots.
 	width = 0 keeps the staircase. To test another interpolation, change STEP or contour().
 */
-import {join} from './notation.js'
+import {join} from '../_src/notation/tune.js'
 
 const STEP = (() => { // response of the filter to a jump from 0 to 1, for x in [-1, 1] filter widths
 	const n = 512, sinc = x => x ? Math.sin(Math.PI * x) / (Math.PI * x) : 1, a = new Float64Array(2 * n + 1)
