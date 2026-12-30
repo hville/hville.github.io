@@ -45,13 +45,18 @@ export function parse(text) {
 			const id = value.split(/\s/)[0]
 			voice ??= id
 			skipping = id !== voice
+			if (skipping && list.some( n => n.d )) leaveOut(LOSS.voices)
 		}
-		if (skipping) return leaveOut(LOSS.voices)
+		if (skipping && list.some( n => n.d )) return // before the first note, voices are only being listed
 		if (name === 'K') {
 			const k = parseKey(value)
 			if (!k) return bad.push(source)
 			key = k
 			fields.key ??= k
+			if (skipping && !list.some( n => n.d )) { // end of the list of voices
+				skipping = false
+				voice = undefined
+			}
 		}
 		else if (name === 'L') {
 			const f = parseFraction(value)

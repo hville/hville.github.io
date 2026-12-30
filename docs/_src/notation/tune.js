@@ -135,30 +135,37 @@ function play(list, order, bad) {
 
 function repeat(list, bad) {
 	const out = []
-	let from = 0, pass = 1, open = false
+	let from = 0, pass = 1, open = false, second = false // second: in a second ending, where :| only closes it
 	for (let i = 0; i < list.length; ++i) {
 		const n = list[i]
 		if (n.d) out.push(n)
 		if (n.bar === undefined) continue
 		if (n.bar[0] === ':') { // end of a repeat
-			if (pass === 1) {
+			if (pass === 1 && !second) {
 				pass = 2
 				i = from - 1
 				continue
 			}
 			pass = 1
-			open = false
+			open = second = false
 			from = i + 1
 		}
 		if (n.bar.length > 1 && n.bar.at(-1) === ':') { // start of a repeat
+			second = false
 			from = i + 1
 			open = true
 		}
-		else if (/^(\|\||\|\]|\[\|)$/.test(n.bar) && !open && pass === 1) from = i + 1
+		else if (/^(\|\||\|\]|\[\|)$/.test(n.bar) && !open && pass === 1) {
+			second = false
+			from = i + 1
+		}
 		if (n.ending === 1 && pass === 2) { // second time: jump to the other ending
 			const j = list.findIndex( (m, j) => j > i && m.ending === 2 )
 			if (j < 0) bad.push('|1')
-			else i = j
+			else {
+				i = j
+				second = true
+			}
 			pass = 1
 			open = false
 			from = i + 1
@@ -186,6 +193,8 @@ function joined(list) {
 
 // the list made by a reader => a tune
 export function finish(list, {order, bad, lost, key, tempo, tempoText, beat = QUARTER, meter = 0, meterText}) {
+	// without a play order, part names are only labels: play in the order written
+	if (order === undefined) list = list.map( (n, i) => n.part ? {part: `${i}`} : n )
 	const {bars, pickup} = checkBars(list),
 				raw = play(list, order, bad).map( n => ({...n, d: n.d / beat}) ),
 				tune = {raw, notes: join(raw), bad, lost, bars, pickup, beat, key, tempo: tempo ?? 120, tempoText, meter, meterText}
@@ -234,7 +243,7 @@ function segments(list, order, tune) {
 	return order === undefined || all.length < 2 ? {segs} : {segs, parts: all, order}
 }
 
-export const unroll = segs => segs.flatMap( ({bars, times, ends}) =>
+const unroll = segs => segs.flatMap( ({bars, times, ends}) =>
 	(ends ? [bars, ends[0], bars, ends[1]] : Array(times).fill(bars)).flat().flatMap( b => b.notes ) )
 
 const same = (list, notes, beat) => list.length === notes.length
@@ -295,9 +304,9 @@ function repeats(list) {
 		if (n.bar === undefined) continue
 		const strong = /^(\|\||\|\]|\[\|)$/.test(n.bar)
 		endBar(strong)
-		if (n.bar[0] === ':') {
+		if (n.bar[0] === ':' && second) flush(1) // only closes the second ending
+		else if (n.bar[0] === ':') {
 			const j = first ? list.findIndex( (m, j) => j >= i && m.ending === 2 ) : -1
-			if (second) flush(1)
 			if (j >= 0) {
 				const one = bars
 				bars = first
@@ -468,7 +477,7 @@ export function tuplets(notes) {
 }
 
 // true if a note is held from one segment into the next: loops can't write that
-export const heldOver = segs => segs.some( ({bars, ends}) =>
+const heldOver = segs => segs.some( ({bars, ends}) =>
 	[bars, ...ends ?? []].some( part => part.at(-1)?.notes.at(-1).tie || part[0]?.notes[0].more ) )
 
 // notations with loops but no endings: [{notes, times}], the endings are written out

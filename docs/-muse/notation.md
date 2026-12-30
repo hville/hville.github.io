@@ -58,8 +58,8 @@ A number inside the brackets is a share, a number after them is the length of th
 
 - `|` bar line: optional. Needed for repeats. With `M:` set, a bar of the wrong length gets a warning, except the first and last bars (pickups).
 - `|:` … `:|` plays twice. `::` closes one repeat and opens the next. `|:` can be left out at the start of the tune, or after `||` or `|]`. Also accepted: `||` `|]` `[|` `:|:` `:||:`.
-- Endings: `|1` … `:|2` …, or `[1` `[2`.
-- More than two passes, or nesting: name the sections with `P:A`, `P:B` lines (or inline `[P:A]`), and give the play order in a `P:` line before the first note: `P:A(AB)3`, `P:((AB)2C)2`.
+- Endings: `|1` … `:|2` …, or `[1` `[2`. A `:|` after the second ending only closes it.
+- More than two passes, or nesting: name the sections with `P:A`, `P:B` lines (or inline `[P:A]`), and give the play order in a `P:` line before the first note: `P:A(AB)3`, `P:((AB)2C)2`. Without a play order, the names are only labels.
 
 ## Fields
 
